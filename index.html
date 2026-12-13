@@ -51,6 +51,16 @@ h2{font-size:clamp(1.9rem,4vw,2.7rem);letter-spacing:-.02em;text-align:center}
 .cta p{color:var(--muted);margin:14px auto 28px;max-width:34rem}
 footer{border-top:1px solid #fed7aa;padding:34px 0;color:var(--muted)}
 .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+
+.login-card{background:#fff;border:1px solid #fed7aa;border-radius:20px;padding:28px;max-width:430px;margin:28px auto 0;text-align:left;box-shadow:0 16px 34px rgba(234,88,12,.14)}
+.login-card h3{text-align:center;font-size:1.4rem}
+.login-sub{text-align:center;color:var(--muted);margin:8px 0 18px}
+.g-recaptcha{display:flex;justify-content:center;margin-bottom:18px}
+.google-btn{display:flex;justify-content:center;min-height:44px}
+.google-btn.disabled{opacity:.45;pointer-events:none}
+.login-msg{text-align:center;color:var(--muted);margin-top:14px;font-weight:600}
+.user-box{display:flex;gap:14px;align-items:center;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.user-box img{border-radius:50%}
 @media(max-width:820px){.hero-grid,.grid{grid-template-columns:1fr}.links{display:none}.hero{padding-top:52px}}
 </style>
 </head>
@@ -66,7 +76,7 @@ footer{border-top:1px solid #fed7aa;padding:34px 0;color:var(--muted)}
 <span class="badge">&#10003; Plan &middot; Organize &middot; Done</span>
 <h1>Handle every task, <span>beautifully.</span></h1>
 <p class="lead">Task Handler helps you capture what needs doing, prioritize what matters, and finish work with clarity &mdash; without the clutter.</p>
-<div class="actions"><a class="btn" href="#demo">Try the Demo</a><a class="btn ghost" href="#features">Explore Features</a></div>
+<div class="actions"><a class="btn" href="#get-started">Get Started</a><a class="btn ghost" href="#demo">Try the Demo</a><a class="btn ghost" href="#features">Explore Features</a></div>
 </div>
 <div class="hero-card"><img src="logo.webp" alt="Task Handler app icon"><p>Task Handler &mdash; a product of PromoSiBD</p></div>
 </div></div>
@@ -94,7 +104,20 @@ footer{border-top:1px solid #fed7aa;padding:34px 0;color:var(--muted)}
 <img src="logo.webp" alt="Task Handler logo" width="84" height="84" style="border-radius:20px">
 <h2>Ready to handle your tasks?</h2>
 <p>Task Handler is a product of PromoSiBD, built to make everyday work simpler, clearer, and more satisfying.</p>
-<a class="btn" href="https://github.com/mnafsarsumon/task-handler">View on GitHub</a>
+
+<div class="login-card" id="loginCard">
+<h3>Login with Gmail</h3>
+<p class="login-sub">First tick reCAPTCHA, then continue with your Gmail.</p>
+<div class="g-recaptcha" data-sitekey="6Le0zkYuAAAAAM3WwHTBQHy2pT23t43CAAdM7osG" data-callback="onCaptchaOk" data-expired-callback="onCaptchaExpired"></div>
+<div id="googleBtn" class="google-btn disabled" aria-disabled="true"></div>
+<p id="loginMsg" class="login-msg">Tick “I’m not a robot” to enable Gmail login.</p>
+<div id="userBox" class="user-box" hidden>
+<img id="userPic" alt="" width="48" height="48">
+<div><strong id="userName"></strong><br><span id="userEmail"></span></div>
+<button type="button" id="logoutBtn" class="btn ghost">Logout</button>
+</div>
+</div>
+<p style="margin-top:18px"><a href="https://github.com/mnafsarsumon/task-handler">View on GitHub</a></p>
 </div></div></section>
 </main>
 <footer><div class="wrap foot">
@@ -106,6 +129,22 @@ document.getElementById('year').textContent=new Date().getFullYear();
 var checks=document.querySelectorAll('.check');
 function update(){var done=0;checks.forEach(function(c){c.closest('.task').classList.toggle('done',c.checked);if(c.checked)done++;});document.getElementById('bar').style.width=(done/checks.length*100)+'%';document.getElementById('status').textContent=done+' of '+checks.length+' tasks done'+(done===checks.length?' — great work!':'');}
 checks.forEach(function(c){c.addEventListener('change',update);});update();
+</script>
+
+<script src="https://www.google.com/recaptcha/api.js" async defer></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+var captchaOk=false;
+function onCaptchaOk(){captchaOk=true;var b=document.getElementById('googleBtn');b.classList.remove('disabled');b.removeAttribute('aria-disabled');document.getElementById('loginMsg').textContent='reCAPTCHA done. Now continue with Gmail.';}
+function onCaptchaExpired(){captchaOk=false;var b=document.getElementById('googleBtn');b.classList.add('disabled');document.getElementById('loginMsg').textContent='reCAPTCHA expired. Tick again.';}
+function decodeJwt(t){var p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(atob(p).split('').map(function(c){return '%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)}).join('')));}
+function showUser(u){document.getElementById('userBox').hidden=false;document.getElementById('userName').textContent=u.name||'';document.getElementById('userEmail').textContent=u.email||'';if(u.picture)document.getElementById('userPic').src=u.picture;document.getElementById('loginMsg').textContent='Welcome to Task Handler, '+(u.name||'')+'! Login successful.';}
+function onGoogleLogin(r){if(!captchaOk){document.getElementById('loginMsg').textContent='Tick reCAPTCHA first.';return;}try{var u=decodeJwt(r.credential);localStorage.setItem('taskHandlerUser',JSON.stringify({name:u.name,email:u.email,picture:u.picture}));showUser(u);}catch(e){document.getElementById('loginMsg').textContent='Login failed. Try again.';}}
+window.addEventListener('load',function(){
+ var saved=localStorage.getItem('taskHandlerUser');if(saved){try{showUser(JSON.parse(saved));}catch(e){}}
+ var tries=0;var iv=setInterval(function(){tries++;if(window.google&&google.accounts&&google.accounts.id){clearInterval(iv);google.accounts.id.initialize({client_id:'921986973859-nv4tnfqud2be9hfmg7js6o60fmqkhfk5.apps.googleusercontent.com',callback:onGoogleLogin});google.accounts.id.renderButton(document.getElementById('googleBtn'),{theme:'outline',size:'large',text:'continue_with',shape:'pill',width:320});}if(tries>50)clearInterval(iv);},200);
+ document.getElementById('logoutBtn').addEventListener('click',function(){localStorage.removeItem('taskHandlerUser');document.getElementById('userBox').hidden=true;document.getElementById('loginMsg').textContent='Logged out.';if(window.google&&google.accounts)google.accounts.id.disableAutoSelect();});
+});
 </script>
 </body>
 </html>
