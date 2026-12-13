@@ -1,0 +1,11 @@
+import {spawn} from 'node:child_process';
+const p=spawn('node',['server.mjs'],{cwd:new URL('.',import.meta.url).pathname});
+let out=''; p.stdout.on('data',d=>out+=d);
+const send=o=>p.stdin.write(JSON.stringify(o)+'\n');
+send({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2024-11-05',capabilities:{},clientInfo:{name:'test',version:'1'}}});
+send({jsonrpc:'2.0',method:'notifications/initialized'});
+send({jsonrpc:'2.0',id:2,method:'tools/list'});
+setTimeout(()=>{console.log(out); const lines=out.trim().split('\n').map(l=>JSON.parse(l));
+ const tools=lines.find(l=>l.id===2)?.result?.tools||[];
+ console.log('TOOLS:',tools.map(t=>t.name).join(','));
+ console.log(tools.length===7?'MCP TEST PASS':'MCP TEST FAIL'); p.kill();},800);

@@ -1,0 +1,1 @@
+{"name":"task-handler-mcp","version":"0.1.0","type":"module","bin":{"task-handler-mcp":"server.mjs"},"scripts":{"start":"node server.mjs","test":"node test.mjs"},"engines":{"node":">=18"}}

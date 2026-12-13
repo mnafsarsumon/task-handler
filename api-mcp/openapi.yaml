@@ -1,0 +1,17 @@
+openapi: 3.0.3
+info: {title: Task Handler API, version: 0.1.0, description: "SaaS API over Firestore task-handler-cdd5f. Auth: Firebase ID token Bearer (Google sign-in user). Public web apiKey identifies project only."}
+servers: [{url: "https://firestore.googleapis.com/v1/projects/task-handler-cdd5f/databases/(default)/documents"}]
+security: [{bearerAuth: []}]
+components:
+  securitySchemes: {bearerAuth: {type: http, scheme: bearer, bearerFormat: FirebaseIDToken}}
+paths:
+  /tickets:
+    get: {summary: List tickets, operationId: listTickets, responses: {'200': {description: OK}}}
+    post: {summary: Create ticket, operationId: createTicket, responses: {'200': {description: Created}}}
+  /tickets/{id}:
+    patch: {summary: Update status/progress/submit link, operationId: updateTicket, parameters: [{name: id, in: path, required: true, schema: {type: string}}], responses: {'200': {description: OK}}}
+  /messages:
+    get: {summary: List group chat, operationId: listChat, responses: {'200': {description: OK}}}
+    post: {summary: Send chat, operationId: sendChat, responses: {'200': {description: Created}}}
+  /pokes:
+    post: {summary: Poke assignee, operationId: poke, responses: {'200': {description: Created}}}
