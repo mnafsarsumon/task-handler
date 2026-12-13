@@ -43,8 +43,28 @@ progress{width:100%;height:14px;accent-color:var(--orange)}
 .msg b{font-size:.85rem;color:var(--dark)}
 .msg time{font-size:.72rem;color:var(--muted);display:block}
 .chatRow{display:flex;gap:8px;margin-top:10px}.chatRow input{flex:1}
+.chatTabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chatTab{border:2px solid var(--line);background:#fff;color:var(--dark);padding:8px 16px;border-radius:999px;font-weight:700;cursor:pointer;font:inherit}
+.chatTab.active{background:linear-gradient(135deg,var(--orange),var(--dark));color:#fff;border-color:var(--dark)}
+.chatEmpty{color:var(--muted);text-align:center;padding:24px 8px}
+.chatTools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.mentionBtn,.toolBtn{border:1.5px solid var(--line);background:#fff;color:var(--dark);padding:6px 12px;border-radius:999px;font-weight:700;cursor:pointer;font:inherit;font-size:.9rem}
+.toolBtn{background:var(--light)}
+#attachChip{margin-top:8px;font-size:.9rem;color:var(--dark);font-weight:700}
+.msg img.att{max-width:100%;border-radius:12px;margin-top:6px;display:block}
+.ticks{font-size:.78rem;color:var(--muted)} .ticks.seen{color:#2563eb;font-weight:800}
 #presence{color:var(--muted);font-size:.95rem}
 .hidden{display:none}
+.credit{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
+.credit div{border-radius:16px;padding:14px;color:#fff;font-weight:800}
+.credit small{display:block;font-weight:400;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.chip{border:2px solid var(--line);background:#fff;color:var(--dark);padding:7px 14px;border-radius:999px;font-weight:700;cursor:pointer;font:inherit}
+.chip.on{background:linear-gradient(135deg,var(--orange),var(--dark));color:#fff;border-color:var(--dark)}
+.float{position:fixed;right:16px;bottom:16px;z-index:20;display:flex;flex-direction:column;gap:8px}
+.float a{background:linear-gradient(135deg,var(--orange),var(--dark));color:#fff;text-decoration:none;font-weight:800;padding:10px 16px;border-radius:999px;box-shadow:0 8px 20px rgba(234,88,12,.35);text-align:center}
+.pri-High{color:#b91c1c;font-weight:800}.pri-Normal{color:var(--amber);font-weight:700}.pri-Low{color:var(--grey)}
+
 #err{color:#b91c1c;font-weight:700;margin-top:10px;white-space:pre-wrap}
 footer{text-align:center;color:var(--muted);padding:24px;font-size:.9rem}
 a{color:var(--dark);word-break:break-all}
@@ -67,16 +87,24 @@ a{color:var(--dark);word-break:break-all}
   </div>
 
   <div id="appBox" class="hidden">
-    <div class="card"><h2>👥 Agent Status</h2><div id="presence">—</div>
+    <div class="card" id="agentStatus"><h2>👥 Agent Status</h2><div id="presence">—</div>
       <div class="agents">
         <div class="agent a-sumon">সুমন<small>Sumon · verdict</small></div>
         <div class="agent a-nil">নীল · Nil<small>Development / planning</small></div>
         <div class="agent a-akash">আকাশ · Akash<small>Muslima · Khamare · Jibon Japon · Rupshinger</small></div>
         <div class="agent a-moni">মনি · Moni<small>Kintu · Tipponi · Goppobazz</small></div>
         <div class="agent a-mukta">মুক্তা · Mukta<small>Kobiyal · Gatok · BabuTV</small></div>
+      </div>
+      <h2 style="margin-top:20px">💳 Credit Board</h2>
+      <div class="credit">
+        <div class="a-sumon">সুমন<small>Verdict · publish go</small></div>
+        <div class="a-nil">নীল · Nil<small>Weekly reset 20 Dec 23:21</small></div>
+        <div class="a-akash">আকাশ · Akash<small>Muslima · Khamare · Jibon · Rupshinger</small></div>
+        <div class="a-moni">মনি · Moni<small>Kintu · Tipponi · Goppobazz</small></div>
+        <div class="a-mukta">মুক্তা · Mukta<small>Kobiyal · Gatok · BabuTV</small></div>
       </div></div>
 
-    <div class="card">
+    <div class="card" id="ticketing">
       <h2>🎫 কাজ বণ্টন · Ticketing</h2>
       <label>কাজের নাম · Title</label><input id="tTitle" placeholder="যেমন: Tipponi Episode 2 sample">
       <div class="row">
@@ -85,19 +113,58 @@ a{color:var(--dark);word-break:break-all}
         <div><label>Channel</label>
           <select id="tChannel"><option>Tipponi</option><option>Kintu</option><option>Goppobazz</option><option>Kobiyal</option><option>Gatok</option><option>BabuTV</option><option>Muslima</option><option>Khamare</option><option>Jibon Japon</option><option>Rupshinger</option><option>Other</option></select></div>
       </div>
+      <label>Format</label>
+      <div class="chips" id="formatChips">
+        <button type="button" class="chip" data-format="Full Long">Full Long</button>
+        <button type="button" class="chip" data-format="Short">Short</button>
+        <button type="button" class="chip" data-format="Reels">Reels</button>
+        <button type="button" class="chip" data-format="Image">Image</button>
+        <button type="button" class="chip" data-format="Animation">Animation</button>
+        <button type="button" class="chip" data-format="Look-alike">Look-alike</button>
+        <button type="button" class="chip" data-format="Music">Music</button>
+        <button type="button" class="chip" data-format="Voice Over">Voice Over</button>
+        <button type="button" class="chip" data-format="BG Music">BG Music</button>
+      </div>
+      <div class="row">
+        <div><label>Language · ভাষা</label><select id="tLanguage"><option>Bangla</option><option>English</option><option>Bangla + English</option></select></div>
+        <div><label>Priority</label><select id="tPriority"><option>Normal</option><option>High</option><option>Low</option></select></div>
+      </div>
+      <div class="row">
+        <div><label>Deadline date</label><input type="date" id="tDeadlineDate"></div>
+        <div><label>Deadline time</label><input type="time" id="tDeadlineTime"></div>
+      </div>
       <label>Guideline / বিবরণ</label><textarea id="tGuide" rows="3" placeholder="কী করতে হবে, resource link, sample আগে Sumon verdict…"></textarea>
       <div style="margin-top:14px"><button class="btn" id="createBtn">Ticket তৈরি করুন</button></div>
     </div>
 
-    <div class="card">
-      <h2>💬 বন্ধু চ্যাট · Group Chat</h2>
+    <div class="card" id="chat">
+      <h2>💬 বন্ধু চ্যাট · Group + Solo Chat</h2>
+      <div class="chatTabs" id="chatTabs">
+        <button class="chatTab active" data-scope="group">👥 Group</button>
+        <button class="chatTab" data-scope="solo" data-to="সুমন">সুমন</button>
+        <button class="chatTab" data-scope="solo" data-to="নীল">নীল</button>
+        <button class="chatTab" data-scope="solo" data-to="আকাশ">আকাশ</button>
+        <button class="chatTab" data-scope="solo" data-to="মনি">মনি</button>
+        <button class="chatTab" data-scope="solo" data-to="মুক্তা">মুক্তা</button>
+      </div>
       <div id="chatBox"></div>
+      <div class="chatTools" id="chatTools">
+        <button class="mentionBtn" data-mention="সুমন">@সুমন</button>
+        <button class="mentionBtn" data-mention="নীল">@নীল</button>
+        <button class="mentionBtn" data-mention="আকাশ">@আকাশ</button>
+        <button class="mentionBtn" data-mention="মনি">@মনি</button>
+        <button class="mentionBtn" data-mention="মুক্তা">@মুক্তা</button>
+        <button class="toolBtn" id="attachBtn" title="Attachment">📎 Attachment</button>
+        <input type="file" id="attachInput" class="hidden">
+        <button class="toolBtn" id="voiceBtn" title="Voice">🎤 Voice</button>
+      </div>
+      <div id="attachChip"></div>
       <div class="chatRow"><input id="chatInput" placeholder="Message লিখুন…"><button class="btn" id="sendBtn">পাঠান</button></div>
     </div>
 
-    <div class="card"><h2>📋 Tickets</h2><div id="tickets">লোড হচ্ছে…</div></div>
+    <div class="card" id="ticketsCard"><h2>📋 Tickets</h2><div id="tickets">লোড হচ্ছে…</div></div>
 
-    <div class="card"><h2>📺 Channels · Agent-wise</h2>
+    <div class="card" id="channels"><h2>📺 Channels · Agent-wise</h2>
       <div class="chan">
         <div><b>আকাশ · Akash</b><br>Muslima | মুসলিমা<br>Khamare | খামারে<br>Jibon Japon | জীবন যাপন<br>Rupshinger | রুপ সিঙ্গার</div>
         <div><b>মনি · Moni</b><br>Kintu | কিন্তু<br>Tipponi | টিপ্পনি<br>Goppobazz | গপ্পবাজ</div>
@@ -105,12 +172,15 @@ a{color:var(--dark);word-break:break-all}
       </div></div>
   </div>
 </main>
+<nav class="float" aria-label="Shortcut">
+  <a href="#agentStatus">👥 Status</a><a href="#ticketing">🎫 Ticket</a><a href="#chat">💬 Chat</a><a href="#ticketsCard">📋 Tickets</a><a href="#channels">📺 Channels</a>
+</nav>
 <footer>Task Handler — Product of PromoSiBD · BizBondhu · LifeDesk</footer>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, addDoc, doc, updateDoc, onSnapshot, query, orderBy, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, doc, updateDoc, onSnapshot, query, orderBy, serverTimestamp, setDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {"apiKey":"AIzaSyCXUAd-84SbqqyszFazqXFoOWuWZJaxaJ0","authDomain":"task-handler-cdd5f.firebaseapp.com","projectId":"task-handler-cdd5f","storageBucket":"task-handler-cdd5f.firebasestorage.app","messagingSenderId":"939822467986","appId":"1:939822467986:web:2e9fad187ed30394950f4b"};
 const app = initializeApp(firebaseConfig);
@@ -153,16 +223,20 @@ function watchPresence(){
   }));
 }
 
+let selectedFormats=[];
+document.querySelectorAll("#formatChips .chip").forEach(c=>{c.onclick=()=>{c.classList.toggle("on");const f=c.dataset.format;selectedFormats=c.classList.contains("on")?[...selectedFormats,f]:selectedFormats.filter(x=>x!==f);};});
 $("createBtn").onclick = async () => {
   const title = $("tTitle").value.trim();
   if(!title){ alert("Ticket-এর নাম লিখুন"); return; }
   await addDoc(collection(db,"tickets"), {
     title, assignee: $("tAssignee").value, channel: $("tChannel").value,
-    guideline: $("tGuide").value.trim(), status: "Running", progress: 0,
+    guideline: $("tGuide").value.trim(), format: selectedFormats.join(", "), language: $("tLanguage").value,
+    priority: $("tPriority").value, deadline: ($("tDeadlineDate").value||"") + ($("tDeadlineTime").value ? " " + $("tDeadlineTime").value : ""),
+    status: "Running", progress: 0,
     submitLink: "", createdBy: me.displayName || me.email,
     createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   });
-  $("tTitle").value = ""; $("tGuide").value = "";
+  $("tTitle").value = ""; $("tGuide").value = ""; selectedFormats=[]; document.querySelectorAll("#formatChips .chip.on").forEach(c=>c.classList.remove("on"));
 };
 
 const STATUSES = ["Running","Wait for Review","Finished","Published","Close"];
@@ -177,6 +251,7 @@ function watchTickets(){
       return `<div class="ticket">
         <h3>${esc(t.title)} <span class="pill ${cls}">${esc(t.status||"Running")}</span></h3>
         <div class="meta">👤 ${esc(t.assignee)} · 📺 ${esc(t.channel)} · তৈরি: ${esc(t.createdBy||"")}</div>
+        <div class="meta">${t.format?`🎬 ${esc(t.format)} · `:""}${t.language?`🌐 ${esc(t.language)} · `:""}${t.priority?`<span class="pri-${esc(t.priority)}">⚑ ${esc(t.priority)}</span> · `:""}${t.deadline?`⏰ ${esc(t.deadline)}`:""}</div>
         ${t.guideline ? `<p>${esc(t.guideline)}</p>` : ""}
         ${t.submitLink ? `<p>🔗 Submit: <a href="${esc(t.submitLink)}" target="_blank" rel="noopener">${esc(t.submitLink)}</a></p>` : ""}
         <progress value="${Number(t.progress)||0}" max="100"></progress>
@@ -200,29 +275,129 @@ function watchTickets(){
           from: me.displayName || me.email, seen:false, createdAt:serverTimestamp()});
         await addDoc(collection(db,"messages"),{name:"👉 Poke",
           text:`${me.displayName||me.email} poke করেছেন ${el.dataset.to}-কে (ticket ${el.dataset.id})`,
-          email: me.email, createdAt:serverTimestamp()});
+          email: me.email, scope:"group", to:"", from: me.displayName || me.email, createdAt:serverTimestamp()});
         alert("Poke পাঠানো হয়েছে: " + el.dataset.to);
       };
     });
   }, e => { $("tickets").innerHTML = "⚠️ " + esc(e.message); }));
 }
 
+const EMAIL_NAME = {
+  "promosibd@gmail.com":"সুমন", "mnafsarsumon@gmail.com":"সুমন",
+  "grihosto@gmail.com":"আকাশ", "jibonjapon.life@gmail.com":"মনি",
+  "bokabaksho.bangla@gmail.com":"মুক্তা"
+};
+function canon(name, email){
+  if(email && EMAIL_NAME[String(email).toLowerCase()]) return EMAIL_NAME[String(email).toLowerCase()];
+  const s = String(name || email || "").toLowerCase();
+  if(/akash|আকাশ/.test(s)) return "আকাশ";
+  if(/moni|মনি|jibonjapon/.test(s)) return "মনি";
+  if(/mukta|মুক্তা|bokabaksho/.test(s)) return "মুক্তা";
+  if(/\bnil\b|নীল/.test(s)) return "নীল";
+  if(/sumon|সুমন|promosi|afsar/.test(s)) return "সুমন";
+  return String(name || email || "");
+}
+const myName = () => canon(me.displayName, me.email) || me.displayName || me.email;
+let chatScope = "group", chatTo = "", allMsgs = [];
+
+document.querySelectorAll(".chatTab").forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll(".chatTab").forEach(x => x.classList.remove("active"));
+    tab.classList.add("active");
+    chatScope = tab.dataset.scope;
+    chatTo = tab.dataset.to || "";
+    $("chatInput").placeholder = chatScope === "solo" ? chatTo + "-কে message লিখুন…" : "Message লিখুন…";
+    renderChat();
+  };
+});
+
+function renderChat(){
+  const mine = myName();
+  const list = allMsgs.filter(m => {
+    if(chatScope === "group") return !m.scope || m.scope === "group";
+    if(m.scope !== "solo") return false;
+    const from = canon(m.from || m.name, m.email), to = canon(m.to);
+    return (from === mine && to === chatTo) || (from === chatTo && to === mine);
+  }).slice(-200);
+  $("chatBox").innerHTML = list.length ? list.map(m => {
+    const time = m.createdAt ? m.createdAt.toDate().toLocaleString("bn-BD") : "";
+    let att = "";
+    if(m.attachment && m.attachment.data){
+      att = String(m.attachment.type||"").startsWith("image/")
+        ? `<img class="att" src="${m.attachment.data}" alt="${esc(m.attachment.name)}"><a href="${m.attachment.data}" download="${esc(m.attachment.name)}">⬇ ${esc(m.attachment.name)}</a>`
+        : `<br><a href="${m.attachment.data}" download="${esc(m.attachment.name)}">📎 ⬇ ${esc(m.attachment.name)}</a>`;
+    }
+    let ticks = "";
+    if(m.email === me.email){
+      const seen = Array.isArray(m.seenBy) && m.seenBy.some(e => e !== me.email);
+      ticks = seen ? ` <span class="ticks seen" title="Seen">✓✓</span>` : ` <span class="ticks" title="Sent">✓</span>`;
+    }
+    return `<div class="msg ${m.email===me.email?"me":""}"><b>${esc(m.name)}</b><br>${esc(m.text)}${att}<time>${esc(time)}${ticks}</time></div>`;
+  }).join("") : `<div class="chatEmpty">${chatScope==="solo" ? esc(chatTo) + "-এর সঙ্গে এখনো solo message নেই। নিচে লিখে পাঠান।" : "এখনো group message নেই। নিচে লিখে পাঠান।"}</div>`;
+  $("chatBox").scrollTop = $("chatBox").scrollHeight;
+  list.forEach(m => {
+    if(m._id && m.email !== me.email && !(Array.isArray(m.seenBy) && m.seenBy.includes(me.email))){
+      updateDoc(doc(db,"messages",m._id), {seenBy: arrayUnion(me.email)}).catch(()=>{});
+    }
+  });
+}
 function watchChat(){
   const q = query(collection(db,"messages"), orderBy("createdAt","asc"));
   unsubs.push(onSnapshot(q, snap => {
-    $("chatBox").innerHTML = snap.docs.slice(-200).map(d => {
-      const m = d.data();
-      const time = m.createdAt ? m.createdAt.toDate().toLocaleString("bn-BD") : "";
-      return `<div class="msg ${m.email===me.email?"me":""}"><b>${esc(m.name)}</b><br>${esc(m.text)}<time>${esc(time)}</time></div>`;
-    }).join("");
-    $("chatBox").scrollTop = $("chatBox").scrollHeight;
+    allMsgs = snap.docs.map(d => ({...d.data(), _id:d.id}));
+    renderChat();
   }));
 }
+let pendingAttachment = null;
+document.querySelectorAll(".mentionBtn").forEach(b => {
+  b.onclick = () => {
+    const inp = $("chatInput");
+    inp.value = (inp.value ? inp.value.replace(/\s*$/," ") : "") + "@" + b.dataset.mention + " ";
+    inp.focus();
+  };
+});
+$("attachBtn").onclick = () => $("attachInput").click();
+$("attachInput").onchange = () => {
+  const f = $("attachInput").files[0]; if(!f) return;
+  if(f.size >= 700*1024){
+    pendingAttachment = null; $("attachChip").textContent = "";
+    alert("⚠️ File বড় (" + Math.round(f.size/1024) + "KB) — 700KB-এর নিচের file দিন, বড় file Drive link করে পাঠান।");
+    $("attachInput").value = ""; return;
+  }
+  const r = new FileReader();
+  r.onload = () => {
+    pendingAttachment = {name:f.name, type:f.type, data:r.result};
+    $("attachChip").innerHTML = "📎 " + esc(f.name) + ' <button class="mentionBtn" id="attachRemove">✕ বাদ</button>';
+    $("attachRemove").onclick = () => { pendingAttachment = null; $("attachChip").textContent=""; $("attachInput").value=""; };
+  };
+  r.readAsDataURL(f);
+};
+$("voiceBtn").onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ alert("🎤 এই browser-এ voice input নেই — Chrome-এ খুলুন।"); return; }
+  const rec = new SR(); rec.lang = "bn-BD"; rec.interimResults = false;
+  $("voiceBtn").textContent = "🎤 শুনছি…";
+  rec.onresult = e => {
+    const said = e.results[0][0].transcript;
+    $("chatInput").value = ($("chatInput").value ? $("chatInput").value + " " : "") + said;
+    $("chatInput").focus();
+  };
+  rec.onerror = () => alert("🎤 Voice শোনা যায়নি — mic permission দিন, আবার চেষ্টা করুন।");
+  rec.onend = () => { $("voiceBtn").textContent = "🎤 Voice"; };
+  rec.start();
+};
 async function sendChat(){
-  const text = $("chatInput").value.trim(); if(!text) return;
+  const text = $("chatInput").value.trim();
+  if(!text && !pendingAttachment) return;
   $("chatInput").value = "";
-  await addDoc(collection(db,"messages"),
-    {name: me.displayName || me.email, email: me.email, text, createdAt: serverTimestamp()});
+  const attachment = pendingAttachment; pendingAttachment = null;
+  $("attachChip").textContent = ""; $("attachInput").value = "";
+  await addDoc(collection(db,"messages"), {
+    name: myName(), from: myName(), email: me.email, text,
+    scope: chatScope, to: chatScope === "solo" ? chatTo : "",
+    attachment: attachment || null, seenBy: [me.email],
+    createdAt: serverTimestamp()
+  });
 }
 $("sendBtn").onclick = sendChat;
 $("chatInput").addEventListener("keydown", e => { if(e.key==="Enter") sendChat(); });
