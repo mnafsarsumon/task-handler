@@ -21,3 +21,6 @@ per-buyer API keys + workspace isolation + email allowlist rules (next step).
 openapi.yaml maps endpoints to Firestore REST collections tickets/messages/pokes/presence.
 Buyer plan: Free trial (1 workspace, 100 calls/day), Pro ৳300/mo (LifeDesk SaaS price point,
 5,000 calls/day), API key per buyer, rate limit + usage log in Firestore.
+
+## Pricing / customer note (Sumon, 14 Dec 2026)
+Customer/ad-e clearly bolte hobe: voice/API usage chargeable (xxx tk), OR use your own API/key — we help in deployment freely. Kichu lukano jabe na.

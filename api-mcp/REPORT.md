@@ -20,3 +20,6 @@ Deadline 01:30 alert / 02:00 hard. Assignee Nil, assistant Sumon.
 - ID-token helper (login once, auto-refresh) so agents use MCP without manual token.
 - Per-buyer API keys + workspace isolation + allowlist rules.
 - Same pattern LifeDesk (tickets/credits) + BizBondhu (chat/ledger) API/MCP.
+
+## Customer pricing note (Sumon, 14 Dec 2026)
+Ad/customer-ke clearly: chargeable (xxx tk) or use your own API/key, deployment help free.
