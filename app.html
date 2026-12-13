@@ -3,53 +3,63 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Task Handler App — Product of PromoSiBD</title>
+<title>Task Handler — Product of PromoSiBD</title>
 <link rel="icon" type="image/webp" href="logo.webp">
 <style>
 :root{--orange:#f97316;--dark:#ea580c;--light:#ffedd5;--ink:#431407;--muted:#7c4a2d;--bg:#fff7ed;--card:#fff;--line:#fed7aa;--blue:#2563eb;--amber:#d97706;--purple:#7c3aed;--green:#16a34a;--grey:#6b7280}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Hind Siliguri","Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
-header{position:sticky;top:0;z-index:10;background:rgba(255,247,237,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.bar{max-width:1100px;margin:auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand{font-weight:800;font-size:1.15rem}.brand small{display:block;font-size:.68rem;color:var(--dark);letter-spacing:.08em;text-transform:uppercase}
+body{font-family:"Century Gothic",Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Hind Siliguri","Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+header{position:sticky;top:0;z-index:10;background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;box-shadow:0 4px 18px rgba(234,88,12,.35)}
+.bar{max-width:1100px;margin:auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:1.3rem}
+.brand img{width:48px;height:48px;border-radius:14px;background:#fff;object-fit:contain}
+.brand small{display:block;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;opacity:.92}
+#userBox{font-size:.92rem}
 main{max-width:1100px;margin:auto;padding:18px 16px 60px}
 .btn{background:linear-gradient(135deg,var(--orange),var(--dark));color:#fff;border:0;padding:11px 20px;border-radius:999px;font-weight:700;cursor:pointer;font-size:1rem}
-.btn.ghost{background:#fff;color:var(--dark);border:2px solid #fdba74}
+.btn.ghost{background:#fff;color:var(--dark);border:2px solid #fff}
 .btn.small{padding:7px 14px;font-size:.9rem}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 10px 28px rgba(234,88,12,.10);margin-bottom:18px}
-h2{font-size:1.35rem;margin-bottom:12px}
+h2{font-size:1.35rem;margin-bottom:12px;color:var(--dark)}
 label{font-weight:700;font-size:.9rem;display:block;margin:10px 0 4px}
 input,select,textarea{width:100%;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:#fff}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:640px){.row{grid-template-columns:1fr}}
+@media(max-width:640px){.row{grid-template-columns:1fr}.brand{font-size:1.1rem}}
+.agents{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
+.agent{border-radius:16px;padding:14px;color:#fff;font-weight:700}
+.agent small{display:block;font-weight:400;opacity:.95}
+.a-nil{background:#2563eb}.a-akash{background:#7c3aed}.a-moni{background:#65a30d}.a-mukta{background:#db2777}.a-sumon{background:#ea580c}
 .ticket{border:1px solid var(--line);border-left:6px solid var(--orange);border-radius:16px;padding:16px;margin-bottom:14px;background:#fff}
 .ticket h3{font-size:1.05rem}
 .meta{color:var(--muted);font-size:.88rem;margin:4px 0}
-.pill{display:inline-block;padding:3px 12px;border-radius:999px;color:#fff;font-size:.8rem;font-weight:700}
+.pill{display:inline-block;padding:3px 12px;border-radius:999px;color:#fff;font-size:.8rem;font-weight:700;float:right}
 .st-Running{background:var(--blue)}.st-Wait{background:var(--amber)}.st-Finished{background:var(--purple)}.st-Published{background:var(--green)}.st-Close{background:var(--grey)}
 progress{width:100%;height:14px;accent-color:var(--orange)}
 .controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
 .controls select,.controls input{width:auto;flex:1;min-width:130px}
-#chatBox{height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:14px;padding:12px;background:#fffaf5}
-.msg{margin-bottom:10px;max-width:85%;padding:9px 13px;border-radius:16px;background:var(--light)}
-.msg.me{margin-left:auto;background:#ffedd5;border:1px solid #fdba74}
+#chatBox{height:340px;overflow-y:auto;border:1px solid var(--line);border-radius:14px;padding:12px;background:#fffaf5;display:flex;flex-direction:column}
+.msg{margin-bottom:10px;max-width:85%;padding:9px 13px;border-radius:16px;background:#fff;border:1px solid var(--line);align-self:flex-start}
+.msg.me{margin-left:auto;background:var(--light);border:1px solid #fdba74;align-self:flex-end}
 .msg b{font-size:.85rem;color:var(--dark)}
 .msg time{font-size:.72rem;color:var(--muted);display:block}
 .chatRow{display:flex;gap:8px;margin-top:10px}.chatRow input{flex:1}
-#presence{color:var(--muted);font-size:.9rem}
+#presence{color:var(--muted);font-size:.95rem}
 .hidden{display:none}
 #err{color:#b91c1c;font-weight:700;margin-top:10px;white-space:pre-wrap}
 footer{text-align:center;color:var(--muted);padding:24px;font-size:.9rem}
 a{color:var(--dark);word-break:break-all}
+.chan{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.chan div{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fffaf5}
 </style>
 </head>
 <body>
 <header><div class="bar">
-  <div class="brand">Task Handler<small>Product of PromoSiBD</small></div>
+  <div class="brand"><img src="logo.webp" alt="Task Handler logo"><span>Task Handler<small>Product of PromoSiBD</small></span></div>
   <div id="userBox"></div>
 </div></header>
 <main>
   <div id="loginCard" class="card" style="text-align:center;padding:40px 20px">
+    <img src="logo.webp" alt="" style="width:84px;height:84px;border-radius:22px;object-fit:contain">
     <h2>স্বাগতম · Welcome</h2>
     <p style="color:var(--muted);margin-bottom:20px">Ticket, poke, status, submit আর group chat — সবাই এক জায়গায়।<br>Google দিয়ে sign in করুন।</p>
     <button class="btn" id="signInBtn">Google দিয়ে Sign In</button>
@@ -57,10 +67,17 @@ a{color:var(--dark);word-break:break-all}
   </div>
 
   <div id="appBox" class="hidden">
-    <div class="card"><h2>👥 কে online · Presence</h2><div id="presence">—</div></div>
+    <div class="card"><h2>👥 Agent Status</h2><div id="presence">—</div>
+      <div class="agents">
+        <div class="agent a-sumon">সুমন<small>Sumon · verdict</small></div>
+        <div class="agent a-nil">নীল · Nil<small>Development / planning</small></div>
+        <div class="agent a-akash">আকাশ · Akash<small>Muslima · Khamare · Jibon Japon · Rupshinger</small></div>
+        <div class="agent a-moni">মনি · Moni<small>Kintu · Tipponi · Goppobazz</small></div>
+        <div class="agent a-mukta">মুক্তা · Mukta<small>Kobiyal · Gatok · BabuTV</small></div>
+      </div></div>
 
     <div class="card">
-      <h2>🎫 নতুন Ticket · New Ticket</h2>
+      <h2>🎫 কাজ বণ্টন · Ticketing</h2>
       <label>কাজের নাম · Title</label><input id="tTitle" placeholder="যেমন: Tipponi Episode 2 sample">
       <div class="row">
         <div><label>কার কাজ · Assignee</label>
@@ -72,13 +89,20 @@ a{color:var(--dark);word-break:break-all}
       <div style="margin-top:14px"><button class="btn" id="createBtn">Ticket তৈরি করুন</button></div>
     </div>
 
-    <div class="card"><h2>📋 সব Ticket · Tickets</h2><div id="tickets">লোড হচ্ছে…</div></div>
-
     <div class="card">
-      <h2>💬 Group Chat · বন্ধু চ্যাট</h2>
+      <h2>💬 বন্ধু চ্যাট · Group Chat</h2>
       <div id="chatBox"></div>
       <div class="chatRow"><input id="chatInput" placeholder="Message লিখুন…"><button class="btn" id="sendBtn">পাঠান</button></div>
     </div>
+
+    <div class="card"><h2>📋 Tickets</h2><div id="tickets">লোড হচ্ছে…</div></div>
+
+    <div class="card"><h2>📺 Channels · Agent-wise</h2>
+      <div class="chan">
+        <div><b>আকাশ · Akash</b><br>Muslima | মুসলিমা<br>Khamare | খামারে<br>Jibon Japon | জীবন যাপন<br>Rupshinger | রুপ সিঙ্গার</div>
+        <div><b>মনি · Moni</b><br>Kintu | কিন্তু<br>Tipponi | টিপ্পনি<br>Goppobazz | গপ্পবাজ</div>
+        <div><b>মুক্তা · Mukta</b><br>Kobiyal | কবিয়াল<br>Gatok | গাটক<br>BabuTV | বাবু টিভি</div>
+      </div></div>
   </div>
 </main>
 <footer>Task Handler — Product of PromoSiBD · BizBondhu · LifeDesk</footer>
