@@ -63,6 +63,13 @@ progress{width:100%;height:14px;accent-color:var(--orange)}
 .chip.on{background:linear-gradient(135deg,var(--orange),var(--dark));color:#fff;border-color:var(--dark)}
 .float{position:fixed;right:16px;bottom:16px;z-index:20;display:flex;flex-direction:column;gap:8px}
 .float a{background:linear-gradient(135deg,var(--orange),var(--dark));color:#fff;text-decoration:none;font-weight:800;padding:10px 16px;border-radius:999px;box-shadow:0 8px 20px rgba(234,88,12,.35);text-align:center}
+.hardcore{border:2px solid var(--orange);background:#fffaf5;border-radius:16px;padding:14px 16px;margin-top:14px}
+.hardcore legend{font-weight:800;color:var(--dark);padding:0 8px}
+.hardcore label{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:9px 0;cursor:pointer}
+.hardcore input[type=checkbox]{width:22px;height:22px;flex:0 0 22px;accent-color:var(--orange);margin-top:2px}
+.hardcore .hint{color:var(--muted);font-size:.88rem;font-weight:700}
+.ticket .hardcore{margin-top:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .pri-High{color:#b91c1c;font-weight:800}.pri-Normal{color:var(--amber);font-weight:700}.pri-Low{color:var(--grey)}
 
 #err{color:#b91c1c;font-weight:700;margin-top:10px;white-space:pre-wrap}
@@ -134,7 +141,19 @@ a{color:var(--dark);word-break:break-all}
         <div><label>Deadline time</label><input type="time" id="tDeadlineTime"></div>
       </div>
       <label>Guideline / বিবরণ</label><textarea id="tGuide" rows="3" placeholder="কী করতে হবে, resource link, sample আগে Sumon verdict…"></textarea>
-      <div style="margin-top:14px"><button class="btn" id="createBtn">Ticket তৈরি করুন</button></div>
+
+      <fieldset class="hardcore" id="createChecklist">
+        <legend>✅ Hardcore Checklist — সব tick না করলে ticket তৈরি হবে না</legend>
+        <label><input type="checkbox" class="createCheck" data-key="rules"> <span>Rules পড়েছি — hardcore checklist মেনে কাজ শুরু করবো</span></label>
+        <label><input type="checkbox" class="createCheck" data-key="freeTool"> <span>Free tool আগে — TAAFT (<a href="https://theresanaiforthat.com/@taaft/video-generator/" target="_blank" rel="noopener">theresanaiforthat.com</a>) / free credit আগে, Flow credit পরে</span></label>
+        <label><input type="checkbox" class="createCheck" data-key="sample"> <span>১টা sample আগে বানাবো</span></label>
+        <label><input type="checkbox" class="createCheck" data-key="verdict"> <span>Sumon verdict ছাড়া publish / বড় credit খরচ নয়</span></label>
+        <label><input type="checkbox" class="createCheck" data-key="credit"> <span>Credit before / after report দেবো</span></label>
+        <label><input type="checkbox" class="createCheck" data-key="subtitleLogo"> <span>Subtitle + logo (top-right, steady) থাকবে</span></label>
+        <label><input type="checkbox" class="createCheck" data-key="description"> <span>Standard description ব্যবহার করবো</span></label>
+        <div class="hint" id="createCheckHint">০/৭ tick হয়েছে — সব tick করুন</div>
+      </fieldset>
+      <div style="margin-top:14px"><button class="btn" id="createBtn" disabled>Ticket তৈরি করুন</button></div>
     </div>
 
     <div class="card" id="chat">
@@ -225,18 +244,46 @@ function watchPresence(){
 
 let selectedFormats=[];
 document.querySelectorAll("#formatChips .chip").forEach(c=>{c.onclick=()=>{c.classList.toggle("on");const f=c.dataset.format;selectedFormats=c.classList.contains("on")?[...selectedFormats,f]:selectedFormats.filter(x=>x!==f);};});
+const HARDCORE = [
+  ["rules","Rules পড়েছি"],
+  ["freeTool","Free tool আগে (TAAFT)"],
+  ["sample","১টা sample আগে"],
+  ["verdict","Sumon verdict"],
+  ["credit","Credit before/after report"],
+  ["subtitleLogo","Subtitle + logo"],
+  ["description","Standard description"]
+];
+function createChecklistState(){
+  const state={};
+  document.querySelectorAll(".createCheck").forEach(c=>{state[c.dataset.key]=c.checked;});
+  return state;
+}
+function refreshCreateGate(){
+  const state=createChecklistState();
+  const done=HARDCORE.filter(([k])=>state[k]).length;
+  $("createBtn").disabled = done !== HARDCORE.length;
+  const bn=n=>String(n).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
+  $("createCheckHint").textContent = done===HARDCORE.length
+    ? "✅ ৭/৭ tick হয়েছে — এখন ticket তৈরি করা যাবে"
+    : bn(done)+"/৭ tick হয়েছে — সব tick করুন";
+}
+document.querySelectorAll(".createCheck").forEach(c=>{c.onchange=refreshCreateGate;});
+refreshCreateGate();
 $("createBtn").onclick = async () => {
+  const checklist = createChecklistState();
+  const missing = HARDCORE.filter(([k])=>!checklist[k]).map(([,label])=>label);
+  if(missing.length){ alert("⛔ Hardcore checklist বাকি:\n• "+missing.join("\n• ")+"\nসব tick না করলে ticket তৈরি হবে না।"); return; }
   const title = $("tTitle").value.trim();
   if(!title){ alert("Ticket-এর নাম লিখুন"); return; }
   await addDoc(collection(db,"tickets"), {
     title, assignee: $("tAssignee").value, channel: $("tChannel").value,
     guideline: $("tGuide").value.trim(), format: selectedFormats.join(", "), language: $("tLanguage").value,
     priority: $("tPriority").value, deadline: ($("tDeadlineDate").value||"") + ($("tDeadlineTime").value ? " " + $("tDeadlineTime").value : ""),
-    status: "Running", progress: 0,
+    status: "Running", progress: 0, checklist, checklistBy: me.displayName || me.email,
     submitLink: "", createdBy: me.displayName || me.email,
     createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   });
-  $("tTitle").value = ""; $("tGuide").value = ""; selectedFormats=[]; document.querySelectorAll("#formatChips .chip.on").forEach(c=>c.classList.remove("on"));
+  $("tTitle").value = ""; $("tGuide").value = ""; selectedFormats=[]; document.querySelectorAll("#formatChips .chip.on").forEach(c=>c.classList.remove("on")); document.querySelectorAll(".createCheck").forEach(c=>{c.checked=false;}); refreshCreateGate();
 };
 
 const STATUSES = ["Running","Wait for Review","Finished","Published","Close"];
@@ -256,8 +303,12 @@ function watchTickets(){
         ${t.submitLink ? `<p>🔗 Submit: <a href="${esc(t.submitLink)}" target="_blank" rel="noopener">${esc(t.submitLink)}</a></p>` : ""}
         <progress value="${Number(t.progress)||0}" max="100"></progress>
         <div class="meta">Progress: ${Number(t.progress)||0}%</div>
+        <fieldset class="hardcore">
+          <legend>✅ Hardcore Checklist (${HARDCORE.filter(([k])=>t.checklist && t.checklist[k]).length}/৭) — সব tick না হলে Published হবে না</legend>
+          ${HARDCORE.map(([k,label])=>`<label><input type="checkbox" data-check="${k}" data-id="${id}" ${t.checklist && t.checklist[k] ? "checked" : ""}> <span>${label}${k==="freeTool" ? ' — <a href="https://theresanaiforthat.com/@taaft/video-generator/" target="_blank" rel="noopener">TAAFT</a>' : ""}</span></label>`).join("")}
+        </fieldset>
         <div class="controls">
-          <select data-act="status" data-id="${id}">${opts}</select>
+          <select data-act="status" data-id="${id}" data-prev="${esc(t.status||"Running")}">${opts}</select>
           <input type="number" min="0" max="100" value="${Number(t.progress)||0}" data-act="progress" data-id="${id}" title="Progress %">
           <input placeholder="Submit link বসান" data-act="submit" data-id="${id}">
           <button class="btn small" data-act="poke" data-id="${id}" data-to="${esc(t.assignee)}">👉 Poke</button>
@@ -266,7 +317,19 @@ function watchTickets(){
     document.querySelectorAll("[data-act]").forEach(el => {
       el.onchange = async () => {
         const ref = doc(db,"tickets",el.dataset.id);
-        if(el.dataset.act==="status") await updateDoc(ref,{status:el.value,updatedAt:serverTimestamp()});
+if(el.dataset.act==="status"){
+          if(el.value==="Published"){
+            const boxes=[...document.querySelectorAll('input[data-check][data-id="'+el.dataset.id+'"]')];
+            const miss=HARDCORE.filter(([k])=>{const b=boxes.find(x=>x.dataset.check===k);return !b || !b.checked;}).map(([,label])=>label);
+            if(miss.length){
+              alert("⛔ Published করা যাবে না — hardcore checklist বাকি:\n• "+miss.join("\n• "));
+              el.value = el.dataset.prev || "Running";
+              return;
+            }
+          }
+          await updateDoc(ref,{status:el.value,updatedAt:serverTimestamp()});
+          el.dataset.prev = el.value;
+        }
         if(el.dataset.act==="progress") await updateDoc(ref,{progress:Math.min(100,Math.max(0,Number(el.value)||0)),updatedAt:serverTimestamp()});
         if(el.dataset.act==="submit" && el.value.trim()) await updateDoc(ref,{submitLink:el.value.trim(),status:"Wait for Review",updatedAt:serverTimestamp()});
       };
@@ -277,6 +340,14 @@ function watchTickets(){
           text:`${me.displayName||me.email} poke করেছেন ${el.dataset.to}-কে (ticket ${el.dataset.id})`,
           email: me.email, scope:"group", to:"", from: me.displayName || me.email, createdAt:serverTimestamp()});
         alert("Poke পাঠানো হয়েছে: " + el.dataset.to);
+      };
+    });
+    document.querySelectorAll("input[data-check]").forEach(box => {
+      box.onchange = async () => {
+        const patch = {updatedAt: serverTimestamp(), checklistBy: me.displayName || me.email};
+        patch["checklist." + box.dataset.check] = box.checked;
+        try { await updateDoc(doc(db,"tickets",box.dataset.id), patch); }
+        catch(e){ box.checked = !box.checked; alert("Checklist save হয়নি: " + e.message); }
       };
     });
   }, e => { $("tickets").innerHTML = "⚠️ " + esc(e.message); }));
