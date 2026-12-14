@@ -1104,3 +1104,36 @@ setInterval(()=>{document.querySelectorAll(".vaultBoard").forEach(board=>{const 
  try{const d=JSON.parse(sessionStorage.getItem(key)||"null");if(d){form.dataset.editId=d.editId||"";form.querySelector(".vSite").value=d.site||"";form.querySelector(".vGmail").value=d.gmail||"";form.querySelector(".vId").value=d.id||"";form.querySelector(".vNote").value=d.note||"";if(d.open)form.classList.add("open");}}catch(e){}
 });},700);
 </script>
+<script type="module">
+import {getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,addDoc,doc,updateDoc,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+let db5=null,me5=null,vault5={};
+function b64x(b){let s="";b.forEach(x=>s+=String.fromCharCode(x));return btoa(s);}
+function unb64x(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
+async function key5(pass,salt){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:salt,iterations:150000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);}
+async function enc5(plain,pass){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const k=await key5(pass,salt);const d=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},k,new TextEncoder().encode(plain));return {salt:b64x(salt),iv:b64x(iv),data:b64x(new Uint8Array(d))};}
+async function dec5(c,pass){const k=await key5(pass,unb64x(c.salt));const d=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64x(c.iv)},k,unb64x(c.data));return new TextDecoder().decode(d);}
+function init5(){const apps=getApps();if(!apps.length){setTimeout(init5,400);return;}db5=getFirestore(apps[0]);onAuthStateChanged(getAuth(apps[0]),u=>{me5=u;if(!u)return;onSnapshot(collection(db5,"loginVault"),s=>{vault5={};s.forEach(d=>vault5[d.id]={...d.data(),_id:d.id});});});}
+init5();
+setInterval(()=>{document.querySelectorAll(".vaultForm").forEach(form=>{if(form.querySelector(".vVaultPass"))return;const label=document.createElement("label");label.innerHTML='🔐 Vault passphrase<input class="vVaultPass" type="password" autocomplete="off" placeholder="Encrypt passphrase (save hoy na)">';const saveBtn=form.querySelector('button[type="submit"]');form.insertBefore(label,saveBtn);});},700);
+document.addEventListener("submit",async e=>{const form=e.target.closest?e.target.closest(".vaultForm"):null;if(!form)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ if(!db5||!me5){alert("Age sign in korun.");return;}
+ const board=form.closest(".vaultBoard"),agent=board?board.dataset.agent:"",editId=form.dataset.editId||"";
+ const plain=form.querySelector(".vPass").value,pass=form.querySelector(".vVaultPass")?form.querySelector(".vVaultPass").value:"";
+ let cipher=editId&&vault5[editId]?vault5[editId].passwordCipher:null;
+ if(plain){if(!pass){alert("Vault passphrase din — password encrypt kore save hobe.");return;}cipher=await enc5(plain,pass);}
+ if(!cipher){alert("Password din.");return;}
+ const data={agent:agent,site:form.querySelector(".vSite").value.trim(),gmail:form.querySelector(".vGmail").value.trim(),loginId:form.querySelector(".vId").value.trim(),passwordCipher:cipher,twoStepNote:form.querySelector(".vNote").value.trim(),updatedAt:serverTimestamp(),updatedBy:me5.email};
+ try{if(editId)await updateDoc(doc(db5,"loginVault",editId),data);else await addDoc(collection(db5,"loginVault"),{...data,active:false,code:"",createdAt:serverTimestamp()});
+  form.reset();form.dataset.editId="";form.classList.remove("open");try{sessionStorage.removeItem("vaultDraft-"+agent);}catch(err){}}
+ catch(err){alert(err.message);}},true);
+document.addEventListener("click",e=>{const btn=e.target.closest?e.target.closest(".vEye"):null;if(!btn)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ const entry=btn.closest(".vaultEntry"),board=btn.closest(".vaultBoard");if(!entry||!board)return;
+ const site=entry.querySelector("b")?entry.querySelector("b").textContent.trim():"";
+ const v=Object.values(vault5).find(x=>x.agent===board.dataset.agent&&x.site===site);if(!v)return;
+ let box=entry.querySelector(".unlockBox");
+ if(!box){box=document.createElement("div");box.className="codeBox unlockBox open";box.innerHTML='<label>🔐 Vault passphrase<input class="uPass" type="password" autocomplete="off" placeholder="Passphrase din"></label><button type="button" class="vaultBtn primary uBtn">👁 Unlock view</button>';entry.appendChild(box);
+  box.querySelector(".uBtn").onclick=async()=>{try{const plain=await dec5(v.passwordCipher,box.querySelector(".uPass").value);const m=entry.querySelector(".vMask");m.textContent=plain;box.remove();setTimeout(()=>{m.textContent="••••••••";},10000);}catch(err){alert("Passphrase bhul — password decrypt hoyni.");}};}
+ else box.classList.toggle("open");},true);
+</script>
