@@ -554,5 +554,184 @@ async function sendChat(){
 $("sendBtn").onclick = sendChat;
 $("chatInput").addEventListener("keydown", e => { if(e.key==="Enter") sendChat(); });
 </script>
+<!-- Enhancement 2026-12-14: Token Board, channel owners, ticket help, hubs, login cards -->
+<style>
+.headLinks{display:flex;gap:8px;flex-wrap:wrap}
+.headLinks a{background:#fff;color:#c2410c;font-weight:800;text-decoration:none;padding:8px 14px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.headLinks a:hover{background:#fff7ed}
+.hubLinks,.svc{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.hubLinks a,.svc a{background:#fff7ed;border:2px solid #fb923c;color:#9a3412;font-weight:800;text-decoration:none;padding:7px 12px;border-radius:999px;font-size:13px}
+.hubLinks a:hover,.svc a:hover{background:#ffedd5}
+.float{top:auto!important;bottom:16px;right:16px;transform:none!important;flex-direction:column-reverse;align-items:flex-end;z-index:60}
+.float a{display:none}
+.float.open a{display:block}
+.float .floatToggle{display:block!important;background:#7c2d12;color:#fff;border:0;border-radius:999px;padding:11px 18px;font-weight:900;box-shadow:0 6px 20px rgba(194,65,12,.45);cursor:pointer}
+main{padding-bottom:96px}
+.card h2{border-left:6px solid #f97316;padding-left:10px}
+.agent{box-shadow:0 4px 16px rgba(194,65,12,.12)}
+.chanRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.logoBadge{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#fb923c,#c2410c);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;flex:0 0 auto;box-shadow:0 3px 10px rgba(194,65,12,.35)}
+.ticketHelp{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ticketHelp button{background:#fff7ed;border:2px solid #fb923c;color:#9a3412;border-radius:999px;padding:7px 13px;font-weight:800;cursor:pointer}
+.ticketHelp button:hover{background:#ffedd5}
+footer{text-align:center;line-height:1.7;padding:26px 12px 40px;color:#9a3412}
+.chatBox{border:2px solid #fed7aa}
+</style>
+<script type="module">
+import {getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,addDoc,doc,updateDoc,setDoc,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const $=id=>document.getElementById(id);
+const CHANNEL_NAMES={muslima:"Muslima",khamare:"Khamare","jibon-japon":"Jibon Japon",rupshinger:"Rupshinger",kintu:"Kintu",tipponi:"Tipponi",goppobazz:"Goppobazz",kobiyal:"Kobiyal",gatok:"Gatok",babutv:"BabuTV",gurugriho:"Gurugriho","rosoi-ghor":"Rosoi Ghor","ai-school":"AI School"};
+const DESIRED_OWNERS={kintu:"Nil",gurugriho:"Mukta","ai-school":"Akash"};
+let db=null,me=null,tickets={},owners={},ownersLoaded=false,ticketsLoaded=false,migrationDone=false;
+function myLabel(){return me?(me.displayName||me.email):"";}
+async function redirectTickets(channel,owner){
+  if(!db||!owner||owner==="Unassigned")return 0;
+  let moved=0;
+  for(const [id,t] of Object.entries(tickets)){
+    if(t.channel===channel&&!["Finished","Published","Close"].includes(t.status)&&t.assignee!==owner){
+      try{await updateDoc(doc(db,"tickets",id),{assignee:owner,redirectedFrom:t.assignee||"",redirectedAt:serverTimestamp()});moved++;}catch(e){console.warn("redirect",e);}
+    }
+  }
+  return moved;
+}
+async function migrateOwners(){
+  if(migrationDone||!db||!me||!ownersLoaded||!ticketsLoaded)return;
+  migrationDone=true;
+  for(const [id,owner] of Object.entries(DESIRED_OWNERS)){
+    if(owners[id]&&owners[id].ownerMigrated20261214)continue;
+    try{
+      await setDoc(doc(db,"channelOwners",id),{owner:owner,gmail:(owners[id]&&owners[id].gmail)||"promosibd@gmail.com",ownerMigrated20261214:true},{merge:true});
+      await redirectTickets(CHANNEL_NAMES[id],owner);
+    }catch(e){console.warn("owner migration",id,e);}
+  }
+}
+function initFirebase(){
+  const apps=getApps(); if(!apps.length){setTimeout(initFirebase,400);return;}
+  db=getFirestore(apps[0]);
+  onAuthStateChanged(getAuth(apps[0]),user=>{
+    me=user; if(!user)return;
+    onSnapshot(collection(db,"tickets"),snap=>{tickets={};snap.forEach(d=>tickets[d.id]=d.data());ticketsLoaded=true;migrateOwners();});
+    onSnapshot(collection(db,"channelOwners"),snap=>{owners={};snap.forEach(d=>owners[d.id]=d.data());ownersLoaded=true;migrateOwners();enhance();});
+  });
+}
+initFirebase();
+document.addEventListener("change",async e=>{
+  const sel=e.target.closest?e.target.closest("[data-chan-owner]"):null; if(!sel)return;
+  const id=sel.dataset.chanOwner,owner=sel.value;
+  if(id==="ai-school"&&db){try{await setDoc(doc(db,"channelOwners",id),{owner:owner,gmail:"promosibd@gmail.com",ownerMigrated20261214:true},{merge:true});}catch(err){console.warn(err);}}
+  const moved=await redirectTickets(CHANNEL_NAMES[id]||id,owner);
+  if(moved)alert("Owner change: "+moved+" open ticket " +(CHANNEL_NAMES[id]||id)+" channel theke "+owner+"-er kache redirect hoyeche.");
+});
+function replaceText(root,map){
+  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+  while(n=walk.nextNode()){const t=n.nodeValue.trim();if(map[t]&&n.nodeValue!==map[t])n.nodeValue=n.nodeValue.replace(t,map[t]);}
+}
+function addHubLinks(sectionId,links){
+  const sec=$(sectionId);if(!sec||sec.querySelector(".hubLinks"))return;
+  const div=document.createElement("div");div.className="hubLinks";
+  div.innerHTML=links.map(l=>'<a target="_blank" rel="noopener" href="'+l[1]+'">'+l[0]+"</a>").join("");
+  const h=sec.querySelector("h2");if(h)h.after(div);else sec.prepend(div);
+}
+function enhanceStatic(){
+  document.querySelectorAll("h2").forEach(h=>{if(h.textContent.includes("Credit Board"))h.textContent="💳 Token Board";});
+  document.querySelectorAll(".credit .a-sumon").forEach(el=>el.remove());
+  document.querySelectorAll(".credit input").forEach(i=>{i.title="Token — change korlei save";});
+  replaceText(document.body,{"Credit":"Token","Credit rules":"Token rules","Development / planning":"Kintu · Development / planning","Kintu · Tipponi · Goppobazz":"Tipponi · Goppobazz","Kobiyal · Gatok · BabuTV":"Kobiyal · Gatok · BabuTV · Gurugriho","Muslima · Khamare · Jibon Japon · Rupshinger":"Muslima · Khamare · Jibon Japon · Rupshinger · AI School"});
+  const bar=document.querySelector(".bar");
+  if(bar&&!bar.querySelector(".headLinks")){
+    const nav=document.createElement("nav");nav.className="headLinks";
+    nav.innerHTML='<a href="#lifedesk" title="LifeDesk shortcut">🏠 LifeDesk</a><a href="#social-submitter" title="Social Submitter shortcut">📤 Social Submitter</a>';
+    const user=$("userBox");if(user)bar.insertBefore(nav,user);else bar.appendChild(nav);
+  }
+  addHubLinks("resources",[["📚 Resource Bank","https://mnafsarsumon.github.io/sumon-channels/resources.html"],["📺 Channel Hub","https://mnafsarsumon.github.io/sumon-channels/channel-hub.html"],["🌐 Website Hub","https://mnafsarsumon.github.io/sumon-channels/website-hub.html"]]);
+  addHubLinks("tools",[["🛠 Tools Bank","https://mnafsarsumon.github.io/sumon-channels/tools-bank.html"],["🤖 TAAFT — Free AI Tools","https://theresanaiforthat.com"]]);
+  const tools=$("chatTools");
+  if(tools&&!tools.querySelector("[data-mention-all]")){
+    const b=document.createElement("button");b.className="mentionBtn";b.dataset.mentionAll="1";b.textContent="@all";
+    b.onclick=()=>{const i=$("chatInput");i.value=(i.value?i.value+" ":"")+"@all ";i.focus();};
+    tools.prepend(b);
+  }
+  const fl=document.querySelector(".float");
+  if(fl&&!fl.querySelector(".floatToggle")){
+    const b=document.createElement("button");b.className="floatToggle";b.type="button";b.textContent="☰ Shortcuts";
+    b.onclick=()=>fl.classList.toggle("open");fl.appendChild(b);
+    fl.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>fl.classList.remove("open")));
+  }
+  const foot=document.querySelector("footer");
+  if(foot&&!foot.dataset.courtesy){foot.dataset.courtesy="1";foot.innerHTML="🙏 ধন্যবাদ · Thank you for your hard work, team!<br><b>Task Handler</b> · BizBondhu · LifeDesk<br>Product of PromoSiBD";}
+  const tc=$("tChannel");
+  if(tc&&![...tc.options].some(o=>o.value==="AI School")){const o=document.createElement("option");o.value="AI School";o.textContent="AI School";tc.insertBefore(o,tc.options[tc.options.length-1]);}
+}
+function enhanceChannels(){
+  const grid=$("chanGrid");if(!grid)return;
+  if(!grid.querySelector('[data-ai-school="1"]')){
+    const rows=[...grid.querySelectorAll(".chanRow")];
+    const guru=rows.find(r=>r.textContent.includes("Gurugriho"));
+    const rup=rows.find(r=>r.textContent.includes("Rupshinger"));
+    if(guru){
+      const row=guru.cloneNode(true);row.dataset.aiSchool="1";
+      row.querySelectorAll(".logoBadge").forEach(x=>x.remove());
+      row.innerHTML=row.innerHTML.replace(/Gurugriho[^<]*/,"AI School").replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,"promosibd@gmail.com");
+      const sel=row.querySelector("select");if(sel){sel.dataset.chanOwner="ai-school";sel.value=(owners["ai-school"]&&owners["ai-school"].owner)||"Akash";sel.onchange=null;}
+      const inp=row.querySelector("input");if(inp){inp.value=(owners["ai-school"]&&owners["ai-school"].gmail)||"promosibd@gmail.com";inp.onchange=null;inp.onblur=async()=>{if(db)try{await setDoc(doc(db,"channelOwners","ai-school"),{gmail:inp.value.trim(),owner:sel?sel.value:"Akash",ownerMigrated20261214:true},{merge:true});}catch(e){console.warn(e);}};}
+      if(rup&&rup.parentNode)rup.after(row);else grid.appendChild(row);
+    }
+  }
+  grid.querySelectorAll(".chanRow").forEach(row=>{
+    if(row.querySelector(".logoBadge"))return;
+    const name=Object.values(CHANNEL_NAMES).find(n=>row.textContent.includes(n))||"?";
+    const badge=document.createElement("span");badge.className="logoBadge";badge.title=name+" logo";badge.textContent=name.charAt(0);
+    row.prepend(badge);
+  });
+}
+const SERVICES=[["✉ Gmail","https://mail.google.com"],["▶ YouTube","https://studio.youtube.com"],["f Facebook","https://www.facebook.com"],["📁 Drive","https://drive.google.com"],["🐙 GitHub","https://github.com"],["◆ Netlify","https://app.netlify.com"],["🤖 ChatGPT","https://chatgpt.com"],["✦ Gemini","https://gemini.google.com"],["🎬 Flow","https://labs.google/fx/tools/flow"]];
+const NIL_EXTRA=[["📺 Bilibili","https://www.bilibili.com"],["♪ TikTok","https://www.tiktok.com"],["🖥 cPanel","#cpanel-login"],["W WordPress","https://wordpress.com/log-in"]];
+function enhanceLogin(){
+  const grid=$("loginGrid");if(!grid)return;
+  [...grid.children].forEach(card=>{if(card.textContent.includes("Sumon · verdict"))card.remove();});
+  [...grid.children].forEach(card=>{
+    if(card.querySelector(".svc"))return;
+    const isNil=card.textContent.includes("নীল")||card.textContent.includes("Nil");
+    const links=SERVICES.concat(isNil?NIL_EXTRA:[]);
+    const div=document.createElement("div");div.className="svc";
+    div.innerHTML=links.map(l=>'<a target="_blank" rel="noopener" href="'+l[1]+'">'+l[0]+"</a>").join("");
+    card.appendChild(div);
+  });
+}
+async function postTicketMessage(id,text,attachment){
+  if(!db||!me){alert("Age sign in korun.");return false;}
+  const t=tickets[id]||{};
+  await addDoc(collection(db,"messages"),{name:myLabel(),from:myLabel(),email:me.email,text:text,scope:"group",to:"",attachment:attachment||null,seenBy:[me.email],createdAt:serverTimestamp()});
+  return true;
+}
+function enhanceTickets(){
+  document.querySelectorAll(".ticket").forEach(card=>{
+    if(card.querySelector(".ticketHelp"))return;
+    const ctrl=card.querySelector("[data-reassign],[data-act],[data-id]");
+    const id=ctrl?(ctrl.dataset.reassign||ctrl.dataset.id||ctrl.dataset.act):"";
+    if(!id)return;
+    const t=tickets[id]||{};
+    const title=t.title||(card.querySelector("h3")?card.querySelector("h3").textContent:"ticket");
+    const assignee=t.assignee||"";
+    const div=document.createElement("div");div.className="ticketHelp";
+    const help=document.createElement("button");help.type="button";help.textContent="🤝 Helping hand";
+    help.onclick=async()=>{try{if(await postTicketMessage(id,"@"+assignee+" 🤝 Helping hand — ami '"+title+"' ticket-e sahajjo korte aschi.")){await updateDoc(doc(db,"tickets",id),{helper:myLabel(),helpingHandAt:serverTimestamp()});help.textContent="🤝 Helping hand pathano hoyeche";}}catch(e){alert(e.message);}};
+    const file=document.createElement("input");file.type="file";file.hidden=true;
+    const att=document.createElement("button");att.type="button";att.textContent="📎 Attachment";att.onclick=()=>file.click();
+    file.onchange=()=>{const f=file.files[0];if(!f)return;if(f.size>700*1024){alert("File 700KB-er beshi — Drive link submit korun.");return;}
+      const r=new FileReader();r.onload=async()=>{try{if(await postTicketMessage(id,"📎 Attachment — '"+title+"' ticket: "+f.name,{name:f.name,type:f.type,data:r.result})){await updateDoc(doc(db,"tickets",id),{attachmentName:f.name,attachmentAt:serverTimestamp()});att.textContent="📎 "+f.name;}}catch(e){alert(e.message);}};r.readAsDataURL(f);};
+    const voice=document.createElement("button");voice.type="button";voice.textContent="🎤 Voice";
+    voice.onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert("Ei browser-e voice support nei — Chrome use korun.");return;}
+      const rec=new SR();rec.lang="bn-BD";voice.textContent="🎤 Shunchi...";
+      rec.onresult=async e=>{const said=e.results[0][0].transcript;try{if(await postTicketMessage(id,"🎤 Voice note — '"+title+"' ticket: "+said)){await updateDoc(doc(db,"tickets",id),{voiceNote:said,voiceAt:serverTimestamp()});voice.textContent="🎤 Voice pathano hoyeche";}}catch(err){alert(err.message);}};
+      rec.onerror=()=>{voice.textContent="🎤 Voice";};rec.start();};
+    div.append(help,att,voice,file);card.appendChild(div);
+  });
+}
+function enhance(){try{enhanceStatic();enhanceChannels();enhanceLogin();enhanceTickets();}catch(e){console.warn("enhance",e);}}
+enhance();setInterval(enhance,900);
+</script>
 </body>
 </html>
