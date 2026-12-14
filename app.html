@@ -809,5 +809,13 @@ function enhance2(){
 }
 enhance2();setInterval(enhance2,900);
 </script>
+<script>
+setInterval(()=>{
+  document.querySelectorAll(".a-nil *").forEach(el=>{if(!el.children.length&&el.textContent.trim()==="Kintu"&&!el.closest("#chanGrid,#loginGrid,.credit"))el.remove();});
+  document.querySelectorAll("#loginGrid .chanStats,#loginGrid .chanFb,#loginGrid .pendingNote").forEach(el=>el.remove());
+  const note=document.querySelector(".credit .a-nil .tokenNote");
+  if(note&&note.textContent.includes("Free weekly"))note.innerHTML="Reset: 20 Dec 11:21 PM +06<br>Additional: <b>665M left</b>";
+},700);
+</script>
 </body>
 </html>
