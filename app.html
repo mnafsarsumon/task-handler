@@ -1049,7 +1049,7 @@ function wireBoard(board,agent){
 function renderVaultLists(force){
  document.querySelectorAll(".vaultBoard").forEach(board=>{
   const agent=board.dataset.agent;
-  const entries=Object.values(vaultData).filter(v=>v.agent===agent).sort((a,b)=>(b.active?1:0)-(a.active?1:0));
+  const entries=Object.values(vaultData).filter(v=>v.agent===agent&&v.site&&v.passwordCipher).sort((a,b)=>(b.active?1:0)-(a.active?1:0));
   const sig=JSON.stringify(entries.map(v=>[v._id,v.site,v.gmail,v.loginId,v.active,v.code,v.twoStepNote]));
   if(!force&&board.dataset.sig===sig)return;board.dataset.sig=sig;
   const list=board.querySelector(".vaultList");
