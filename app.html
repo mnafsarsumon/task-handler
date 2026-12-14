@@ -1141,3 +1141,44 @@ document.addEventListener("click",e=>{const btn=e.target.closest?e.target.closes
 window.__vaultToast=function(msg){let t=document.getElementById("vaultToast");if(!t){t=document.createElement("div");t.id="vaultToast";t.style.cssText="position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#431407;color:#fff;padding:12px 20px;border-radius:999px;font-weight:800;z-index:999;box-shadow:0 8px 30px rgba(0,0,0,.35);max-width:92vw;text-align:center";document.body.appendChild(t);}t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>{t.style.display="none";},6000);};
 const __origAlert=window.alert.bind(window);window.alert=function(msg){window.__vaultToast(String(msg));};
 </script>
+<!-- Login Vault fix: preserve code/unlock box across re-renders, in-page erase confirm -->
+<script type="module">
+import {getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,doc,deleteDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+let db6=null,vault6={};
+function init6(){const a=getApps();if(!a.length){setTimeout(init6,400);return;}db6=getFirestore(a[0]);onAuthStateChanged(getAuth(a[0]),u=>{if(!u)return;onSnapshot(collection(db6,"creditBoard"),s=>{vault6={};s.forEach(d=>vault6[d.id]={...d.data(),_id:d.id});});});}
+init6();
+function keyOf(el){const b=el.closest(".vaultBoard"),e=el.closest(".vaultEntry");if(!b||!e)return null;const site=e.querySelector("b")?e.querySelector("b").textContent.trim():"";return {agent:b.dataset.agent,site:site,entry:e,board:b};}
+function findEntry(agent,site){const board=document.querySelector('.vaultBoard[data-agent="'+agent+'"]');if(!board)return null;return [...board.querySelectorAll(".vaultEntry")].find(e=>e.querySelector("b")&&e.querySelector("b").textContent.trim()===site)||null;}
+document.addEventListener("click",e=>{
+const t=e.target.closest?e.target:null;if(!t)return;
+const codeBtn=t.closest(".vCodeToggle");
+if(codeBtn){const k=keyOf(codeBtn);if(k){const box=k.entry.querySelector(".codeBox:not(.unlockBox)");const willOpen=!(box&&box.classList.contains("open"));try{if(willOpen)sessionStorage.setItem("vaultCodeOpen",k.agent+"|"+k.site);else{sessionStorage.removeItem("vaultCodeOpen");sessionStorage.removeItem("vaultCodeDraft");}}catch(err){}}return;}
+const eye=t.closest(".vEye");
+if(eye&&!eye.dataset.restore){const k=keyOf(eye);if(k){const box=k.entry.querySelector(".unlockBox");const willOpen=!(box&&box.classList.contains("open"));try{if(willOpen)sessionStorage.setItem("vaultUnlockOpen",k.agent+"|"+k.site);else sessionStorage.removeItem("vaultUnlockOpen");}catch(err){}}return;}
+if(t.closest(".vCodeSave")||t.closest(".vCodeClear")){try{sessionStorage.removeItem("vaultCodeDraft");}catch(err){}return;}
+const erase=t.closest(".vErase");
+if(erase){e.preventDefault();e.stopPropagation();const k=keyOf(erase);if(!k)return;showErase(k.agent,k.site);}
+},true);
+document.addEventListener("input",e=>{const inp=e.target.closest?e.target.closest(".vCode"):null;if(!inp)return;const k=keyOf(inp);if(k)try{sessionStorage.setItem("vaultCodeDraft",k.agent+"|"+k.site+"|"+inp.value);}catch(err){}},true);
+function showErase(agent,site){
+let bar=document.getElementById("vaultEraseBar");
+if(!bar){bar=document.createElement("div");bar.id="vaultEraseBar";bar.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9999;background:#431407;color:#fff;padding:14px 18px;border-radius:14px;font-weight:800;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35)";document.body.appendChild(bar);}
+bar.innerHTML="";
+const span=document.createElement("span");span.textContent="🗑 "+site+" login erase korben?";
+const yes=document.createElement("button");yes.type="button";yes.className="vaultBtn primary";yes.textContent="Yes, erase";
+const no=document.createElement("button");no.type="button";no.className="vaultBtn";no.textContent="Cancel";
+yes.onclick=async()=>{const v=Object.values(vault6).find(x=>x.agent===agent&&x.site===site&&x.passwordCipher);if(!v||!db6){alert("Login entry pawa jay ni.");return;}try{await deleteDoc(doc(db6,"creditBoard",v._id));bar.remove();try{sessionStorage.removeItem("vaultCodeOpen");sessionStorage.removeItem("vaultCodeDraft");sessionStorage.removeItem("vaultUnlockOpen");}catch(err){}alert(site+" login erase hoyeche.");}catch(err){alert(err.message);}};
+no.onclick=()=>bar.remove();
+bar.append(span,yes,no);
+}
+setInterval(()=>{
+try{
+const co=sessionStorage.getItem("vaultCodeOpen");
+if(co){const p=co.split("|");const entry=findEntry(p[0],p[1]);if(entry){const box=entry.querySelector(".codeBox:not(.unlockBox)");if(box)box.classList.add("open");const draft=sessionStorage.getItem("vaultCodeDraft");if(draft){const parts=draft.split("|");const inp=entry.querySelector(".vCode");if(inp&&parts[0]===p[0]&&parts[1]===p[1]&&!inp.value)inp.value=parts.slice(2).join("|");}}}
+const uo=sessionStorage.getItem("vaultUnlockOpen");
+if(uo){const p=uo.split("|");const entry=findEntry(p[0],p[1]);if(entry&&!entry.querySelector(".unlockBox.open")){const eye=entry.querySelector(".vEye");if(eye){eye.dataset.restore="1";eye.click();delete eye.dataset.restore;}}}
+}catch(err){}
+},600);
+</script>
