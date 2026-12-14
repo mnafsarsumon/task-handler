@@ -817,5 +817,9 @@ setInterval(()=>{
   if(note&&note.textContent.includes("Free weekly"))note.innerHTML="Reset: 20 Dec 11:21 PM +06<br>Additional: <b>665M left</b>";
 },700);
 </script>
+<style>#loginGrid .chanStats,#loginGrid .chanFb,#loginGrid .pendingNote{display:none!important}</style>
+<script>
+setInterval(()=>{document.querySelectorAll(".a-nil *").forEach(el=>{if(!el.children.length&&el.textContent.trim()==="Kintu · Development / planning")el.textContent="Development/planning";});},500);
+</script>
 </body>
 </html>
