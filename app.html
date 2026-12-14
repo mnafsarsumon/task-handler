@@ -56,7 +56,7 @@ progress{width:100%;height:14px;accent-color:var(--orange)}
 #presence{color:var(--muted);font-size:.95rem}
 .hidden{display:none}
 .credit{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
-.credit div{border-radius:16px;padding:14px;color:#fff;font-weight:800}
+.credit>div{border-radius:16px;padding:14px;color:#fff;font-weight:800}
 .credit small{display:block;font-weight:400;opacity:.95}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
 .chip{border:2px solid var(--line);background:#fff;color:var(--dark);padding:7px 14px;border-radius:999px;font-weight:700;cursor:pointer;font:inherit}
@@ -76,7 +76,7 @@ progress{width:100%;height:14px;accent-color:var(--orange)}
 footer{text-align:center;color:var(--muted);padding:24px;font-size:.9rem}
 a{color:var(--dark);word-break:break-all}
 .chan{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.chan>div{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fffaf5} .chanRow{padding:8px 0;border-bottom:1px dashed var(--line)} .chanRow:last-child{border-bottom:0;padding-bottom:0} .chanGmail{display:block;color:var(--muted);font-size:.85rem;word-break:break-all} .chanCtl{display:flex;gap:6px;margin-top:4px} .chanCtl select{flex:0 0 108px;width:108px;padding:6px 8px;font-size:.85rem;border-radius:10px} .chanCtl input{flex:1;min-width:0;width:auto;padding:6px 8px;font-size:.85rem;border-radius:10px}
+.chan>div{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fffaf5} .chanRow{padding:8px 0;border-bottom:1px dashed var(--line)} .chanRow:last-child{border-bottom:0;padding-bottom:0} .chanGmail{display:block;color:var(--muted);font-size:.85rem;word-break:break-all} .chanCtl{display:flex;gap:6px;margin-top:4px} .chanCtl select{flex:0 0 108px;width:108px;padding:6px 8px;font-size:.85rem;border-radius:10px} .chanCtl input{flex:1;min-width:0;width:auto;padding:6px 8px;font-size:.85rem;border-radius:10px}.creditCtl{display:flex;gap:6px;align-items:center;margin-top:6px}.creditCtl input{width:90px;padding:5px 8px;font-size:.85rem;border-radius:10px}.mini{width:auto;padding:6px 8px;font-size:.85rem;border-radius:10px}.infoList{margin:6px 0 0 18px}.infoList li{margin:4px 0}details.hardcore summary{cursor:pointer;font-weight:800;color:var(--dark)}
 </style>
 </head>
 <body>
@@ -95,20 +95,20 @@ a{color:var(--dark);word-break:break-all}
 
   <div id="appBox" class="hidden">
     <div class="card" id="agentStatus"><h2>👥 Agent Status</h2><div id="presence">—</div>
-      <div class="agents">
-        <div class="agent a-sumon">সুমন<small>Sumon · verdict</small></div>
-        <div class="agent a-nil">নীল · Nil<small>Development / planning</small></div>
-        <div class="agent a-akash">আকাশ · Akash<small>Muslima · Khamare · Jibon Japon · Rupshinger</small></div>
-        <div class="agent a-moni">মনি · Moni<small>Kintu · Tipponi · Goppobazz</small></div>
-        <div class="agent a-mukta">মুক্তা · Mukta<small>Kobiyal · Gatok · BabuTV</small></div>
+      <div class="agents" data-agents>
+         
+         
+         
+         
+         
       </div>
       <h2 style="margin-top:20px">💳 Credit Board</h2>
-      <div class="credit">
+      <div class="credit" data-agents>
         <div class="a-sumon">সুমন<small>Verdict · publish go</small></div>
-        <div class="a-nil">নীল · Nil<small>Weekly reset 20 Dec 23:21</small></div>
-        <div class="a-akash">আকাশ · Akash<small>Muslima · Khamare · Jibon · Rupshinger</small></div>
-        <div class="a-moni">মনি · Moni<small>Kintu · Tipponi · Goppobazz</small></div>
-        <div class="a-mukta">মুক্তা · Mukta<small>Kobiyal · Gatok · BabuTV</small></div>
+         
+         
+         
+         
       </div></div>
 
     <div class="card" id="ticketing">
@@ -118,7 +118,7 @@ a{color:var(--dark);word-break:break-all}
         <div><label>কার কাজ · Assignee</label>
           <select id="tAssignee"><option>Akash</option><option>Moni</option><option>Mukta</option><option>Nil</option><option>Sumon</option></select></div>
         <div><label>Channel</label>
-          <select id="tChannel"><option>Tipponi</option><option>Kintu</option><option>Goppobazz</option><option>Kobiyal</option><option>Gatok</option><option>BabuTV</option><option>Muslima</option><option>Khamare</option><option>Jibon Japon</option><option>Rupshinger</option><option>Other</option></select></div>
+          <select id="tChannel"><option>Tipponi</option><option>Kintu</option><option>Goppobazz</option><option>Kobiyal</option><option>Gatok</option><option>BabuTV</option><option>Muslima</option><option>Khamare</option><option>Jibon Japon</option><option>Rupshinger</option><option>Gurugriho</option><option>Rosoi Ghor</option><option>Other</option></select></div>
       </div>
       <label>Format</label>
       <div class="chips" id="formatChips">
@@ -142,7 +142,7 @@ a{color:var(--dark);word-break:break-all}
       </div>
       <label>Guideline / বিবরণ</label><textarea id="tGuide" rows="3" placeholder="কী করতে হবে, resource link, sample আগে Sumon verdict…"></textarea>
 
-      <fieldset class="hardcore" id="createChecklist">
+      <details class="hardcore" id="checkPanel"><summary>☑ Hardcore Checklist · <span id="checkCount">0/22</span> <span id="checkFor" class="hint"></span></summary><fieldset class="hardcore" id="createChecklist" style="border:0;margin-top:6px;padding:6px">
         <legend>✅ Hardcore Checklist — সব tick না করলে ticket তৈরি হবে না</legend>
         <label><input type="checkbox" class="createCheck" data-key="rules"> <span>Rules পড়েছি — hardcore checklist মেনে কাজ শুরু করবো</span></label>
         <label><input type="checkbox" class="createCheck" data-key="freeTool"> <span>Free tool আগে — TAAFT (<a href="https://theresanaiforthat.com/@taaft/video-generator/" target="_blank" rel="noopener">theresanaiforthat.com</a>) / free credit আগে, Flow credit পরে</span></label>
@@ -153,7 +153,7 @@ a{color:var(--dark);word-break:break-all}
         <label><input type="checkbox" class="createCheck" data-key="description"> <span>Standard description ব্যবহার করবো</span></label>
         <div class="hint" id="createCheckHint">০/৭ tick হয়েছে — সব tick করুন</div>
       </fieldset>
-      <div style="margin-top:14px"><button class="btn" id="createBtn" disabled>Ticket তৈরি করুন</button></div>
+      </details><div style="margin-top:14px"><button class="btn" id="createBtn" disabled>Ticket তৈরি করুন</button></div>
     </div>
 
     <div class="card" id="chat">
@@ -190,9 +190,26 @@ a{color:var(--dark);word-break:break-all}
          
       </div></div>
   </div>
+<section class="card" id="regulations" data-auth-section style="display:none"><h2>📜 Regulations · নিয়মাবলি</h2><div class="chan">
+<div><b>Hardcore rules</b><ul class="infoList"><li>Weekly plan অনুযায়ী কাজ, ticket তৈরি + self-assign</li><li>Gemini/ChatGPT analysis → selection-এ Sumon-এর verdict</li><li>Verdict ছাড়া publish নয়</li><li>Sample আগে, তারপর scene-by-scene review</li></ul></div>
+<div><b>Publish rules</b><ul class="infoList"><li>Subtitle + logo top-right, bilingual BN + EN</li><li>Shorts 60s-এর মধ্যে, standard description</li><li>সব platform-এ publish, link LifeDesk + Task Handler-এ share</li><li>Drive backup, তারপর ticket close</li></ul></div>
+<div><b>Credit rules</b><ul class="infoList"><li>Free tool আগে (TAAFT), তারপর paid/Flow credit</li><li>Tool mapping + credit calculation আগে</li><li>Credit before/after report বাধ্যতামূলক</li></ul></div></div></section>
+<section class="card" id="resources" data-auth-section style="display:none"><h2>📚 Resources</h2><div class="chan">
+<div><b>Resource bank</b><ul class="infoList"><li>Channel logo / intro resource bank থেকে নিন</li><li>Standard description template ব্যবহার করুন</li></ul></div>
+<div><b>Free tools খুঁজুন</b><ul class="infoList"><li><a href="https://theresanaiforthat.com" target="_blank" rel="noopener">TAAFT — theresanaiforthat.com</a></li><li>Free tool আগে try, না হলে credit tool</li></ul></div>
+<div><b>Channel Gmail</b><ul class="infoList"><li>প্রতিটি channel-এর Gmail Channels section-এ</li><li>Owner/Gmail বদলালে সেখানেই 1 click-এ update</li></ul></div></div></section>
+<section class="card" id="tools" data-auth-section style="display:none"><h2>🛠 Tools</h2><div class="chan">
+<div><b>Analysis / Script</b><ul class="infoList"><li>Gemini / ChatGPT — topic analysis</li><li>ChatGPT — script, prompt, storyboard</li></ul></div>
+<div><b>Production</b><ul class="infoList"><li>Scene অনুযায়ী tool mapping</li><li>Free tool আগে, Flow credit পরে</li><li>Subtitle + logo top-right</li></ul></div>
+<div><b>Publish</b><ul class="infoList"><li>সব platform-এ publish</li><li>Drive backup + link share</li></ul></div></div></section>
+<section class="card" id="knowledge" data-auth-section style="display:none"><h2>🧠 Knowledge · Workflow</h2><div class="chan">
+<div><b>Workflow</b><ul class="infoList"><li>1. Weekly plan → ticket + self-assign</li><li>2. Analysis → Sumon verdict → script/storyboard</li><li>3. Tool mapping + credit calc → sample</li><li>4. Scene review → publish → share + backup → close</li></ul></div>
+<div><b>Ticket status</b><ul class="infoList"><li>Running — কাজ চলছে</li><li>Wait — verdict/অপেক্ষা</li><li>Finished — checklist সব tick + submit link</li></ul></div>
+<div><b>Chat</b><ul class="infoList"><li>@mention করে নির্দিষ্ট agent-কে ডাকুন</li><li>Poke — ticket-এ মনোযোগ আকর্ষণ</li><li>Group / Solo chat, attachment + voice</li></ul></div></div></section>
+<section class="card" id="login" data-auth-section style="display:none"><h2>🔐 Login Cards · Agent Login</h2><p class="hint">নিজের Gmail দিয়ে Google sign-in করুন। Password কারো সাথে share নয়। Channel-এর Gmail নিচে owner অনুযায়ী দেখানো হয়েছে।</p><div class="chan" id="loginGrid" style="margin-top:12px"></div></section>
 </main>
 <nav class="float" aria-label="Shortcut">
-  <a href="#agentStatus">👥 Status</a><a href="#ticketing">🎫 Ticket</a><a href="#chat">💬 Chat</a><a href="#ticketsCard">📋 Tickets</a><a href="#channels">📺 Channels</a>
+  <a href="#agentStatus">👥 Status</a><a href="#ticketing">🎫 Ticket</a><a href="#chat">💬 Chat</a><a href="#ticketsCard">📋 Tickets</a><a href="#channels">📺 Channels</a><a href="#regulations">📜 Rules</a><a href="#resources">📚 Resources</a><a href="#tools">🛠 Tools</a><a href="#knowledge">🧠 Knowledge</a><a href="#login">🔐 Login</a>
 </nav>
 <footer>Task Handler — Product of PromoSiBD · BizBondhu · LifeDesk</footer>
 
@@ -226,8 +243,17 @@ const CHANNELS = [
 ];
 let chanState = {}, chanUnsub = null;
 function chanVal(c){ const o = chanState[c[0]] || {}; const owner = CHAN_OWNERS.some(x => x[0] === o.owner) ? o.owner : c[2]; return {owner: owner, gmail: o.gmail || c[3]}; }
+const AGENTS = [["Sumon","সুমন","a-sumon","Sumon · verdict","promosibd@gmail.com"],["Nil","নীল · Nil","a-nil","Development / planning",""],["Akash","আকাশ · Akash","a-akash","","grihosto@gmail.com"],["Moni","মনি · Moni","a-moni","","jibonjapon.life@gmail.com"],["Mukta","মুক্তা · Mukta","a-mukta","","bokabaksho.bangla@gmail.com"]];
+let presenceNames = [], creditState = {}, creditUnsub = null;
+function agentChannels(owner){ return CHANNELS.filter(c => chanVal(c).owner === owner); }
+function isOnline(name){ return presenceNames.some(n => { const s = String(n).toLowerCase(); return s.includes(name.toLowerCase()) || (name === "Sumon" && s.includes("promosi")); }); }
+function renderAgents(){
+  document.querySelectorAll("[data-agents]").forEach(function(grid, idx){ grid.innerHTML = AGENTS.map(function(a){ const chans = agentChannels(a[0]).map(c => c[1].split(" | ")[0]).join(" · "); const sub = a[3] || chans || "—"; if(idx === 0) return '<div class="agent ' + a[2] + '">' + (isOnline(a[0]) ? "🟢 " : "⚪ ") + esc(a[1]) + "<small>" + esc(sub) + (a[3] && chans ? "<br>" + esc(chans) : "") + "</small></div>"; const cr = creditState[a[0]] && creditState[a[0]].credit; return '<div class="' + a[2] + '">' + esc(a[1]) + "<small>" + esc(a[0] === "Nil" ? "Weekly reset 20 Dec 23:21" : sub) + '</small><div class="creditCtl"><span>Credit</span><input type="number" data-credit-agent="' + a[0] + '" value="' + (cr == null ? "" : esc(String(cr))) + '" placeholder="—" title="Credit — change করলেই save"></div></div>'; }).join(""); });
+  document.querySelectorAll("[data-credit-agent]").forEach(inp => { inp.onchange = async () => { const v = inp.value.trim(); try { await setDoc(doc(db,"creditBoard",inp.dataset.creditAgent), {agent:inp.dataset.creditAgent, credit: v === "" ? null : Number(v), updatedAt:serverTimestamp(), updatedBy: me ? (me.email || "") : ""}, {merge:true}); } catch(e){ alert("Credit save হয়নি: " + e.message); renderAgents(); } }; });
+  const lg = $("loginGrid"); if(lg) lg.innerHTML = AGENTS.map(function(a){ const rows = agentChannels(a[0]); return "<div><b>" + esc(a[1]) + "</b>" + (a[4] ? '<small class="chanGmail">🔐 ' + esc(a[4]) + "</small>" : "") + (rows.length ? rows.map(c => '<div class="chanRow">' + esc(c[1]) + '<small class="chanGmail">✉ ' + esc(chanVal(c).gmail) + "</small></div>").join("") : '<div class="chanRow">' + esc(a[3] || "—") + "</div>") + "</div>"; }).join("");
+}
 function renderChannels(){
-  const grid = $("chanGrid"); if(!grid) return;
+  renderAgents(); const grid = $("chanGrid"); if(!grid) return;
   grid.innerHTML = CHAN_OWNERS.map(function(pair){ const owner = pair[0], label = pair[1];
     const rows = CHANNELS.filter(c => chanVal(c).owner === owner);
     if(!rows.length) return "";
@@ -248,9 +274,9 @@ async function saveChannel(id, patch){
   catch(e){ if(prev) chanState[id] = prev; else delete chanState[id]; renderChannels(); alert("Channel save হয়নি: " + e.message); }
 }
 renderChannels();
-onAuthStateChanged(auth, user => {
-  if(user && !chanUnsub){ chanUnsub = onSnapshot(collection(db,"channelOwners"), snap => { chanState = {}; snap.forEach(d => { chanState[d.id] = d.data(); }); const a = document.activeElement; if(!(a && a.dataset && a.dataset.chanGmail)) renderChannels(); }, e => console.warn("channelOwners", e)); }
-  if(!user && chanUnsub){ chanUnsub(); chanUnsub = null; chanState = {}; renderChannels(); }
+onAuthStateChanged(auth, user => { document.querySelectorAll("[data-auth-section]").forEach(s => s.style.display = user ? "" : "none"); if(typeof refreshCreateGate === "function") refreshCreateGate();
+  if(user && !creditUnsub){ creditUnsub = onSnapshot(collection(db,"creditBoard"), snap => { creditState = {}; snap.forEach(d => { creditState[d.id] = d.data(); }); const a = document.activeElement; if(!(a && a.dataset && a.dataset.creditAgent)) renderAgents(); }, e => console.warn("creditBoard", e)); } if(user && !chanUnsub){ chanUnsub = onSnapshot(collection(db,"channelOwners"), snap => { chanState = {}; snap.forEach(d => { chanState[d.id] = d.data(); }); const a = document.activeElement; if(!(a && a.dataset && a.dataset.chanGmail)) renderChannels(); }, e => console.warn("channelOwners", e)); }
+  if(!user && chanUnsub){ chanUnsub(); chanUnsub = null; chanState = {}; renderChannels(); } if(!user && creditUnsub){ creditUnsub(); creditUnsub = null; creditState = {}; renderAgents(); }
 });
 
 $("signInBtn").onclick = async () => {
@@ -258,7 +284,7 @@ $("signInBtn").onclick = async () => {
   catch(e){ $("err").textContent = "Sign in হয়নি: " + e.message; }
 };
 
-onAuthStateChanged(auth, user => {
+onAuthStateChanged(auth, user => { document.querySelectorAll("[data-auth-section]").forEach(s => s.style.display = user ? "" : "none"); if(typeof refreshCreateGate === "function") refreshCreateGate();
   unsubs.forEach(u => u()); unsubs = [];
   me = user;
   $("loginCard").classList.toggle("hidden", !!user);
@@ -282,13 +308,13 @@ function watchPresence(){
     const names = snap.docs.map(d=>d.data())
       .filter(p => p.lastSeen && now - p.lastSeen.toMillis() < 90000)
       .map(p => esc(p.name));
-    $("presence").textContent = names.length ? "🟢 " + names.join(", ") : "কেউ online নেই";
+    $("presence").textContent = names.length ? "🟢 " + names.join(", ") : "কেউ online নেই"; presenceNames = names; renderAgents();
   }));
 }
 
 let selectedFormats=[];
 document.querySelectorAll("#formatChips .chip").forEach(c=>{c.onclick=()=>{c.classList.toggle("on");const f=c.dataset.format;selectedFormats=c.classList.contains("on")?[...selectedFormats,f]:selectedFormats.filter(x=>x!==f);};});
-const HARDCORE = [
+const HARDCORE = [["weekly","Weekly plan দেখা হয়েছে — সপ্তাহের পরিকল্পনা অনুযায়ী কাজ"],["ticket","Ticket তৈরি + নিজেকে self-assign করা হয়েছে"],["analysis","Gemini/ChatGPT দিয়ে topic analysis করা হয়েছে"],["script","ChatGPT দিয়ে script তৈরি"],["prompt","Prompt + storyboard তৈরি"],["toolMapping","কোন scene-এ কোন tool — tool mapping ঠিক করা"],["creditCalc","Credit calculation করা হয়েছে (কত লাগবে)"],["resourceBank","Resource bank থেকে logo/intro নেওয়া হয়েছে"],["sceneReview","Scene-by-scene review করা হয়েছে"],["bilingual","Bilingual BN + EN subtitle/text"],["shorts60","Shorts হলে 60s-এর মধ্যে রাখা হয়েছে"],["publishAll","সব platform-এ publish করা হয়েছে"],["shareLinks","Link LifeDesk + Task Handler-এ share করা হয়েছে"],["driveBackup","Drive-এ backup রাখা হয়েছে"],["closeTicket","Ticket close করা হয়েছে"],
   ["rules","Rules পড়েছি"],
   ["freeTool","Free tool আগে (TAAFT)"],
   ["sample","১টা sample আগে"],
@@ -302,24 +328,35 @@ function createChecklistState(){
   document.querySelectorAll(".createCheck").forEach(c=>{state[c.dataset.key]=c.checked;});
   return state;
 }
+let checkTicketId = null;
+function isSumon(){ if(!me) return false; const s = ((me.email || "") + " " + (me.displayName || "")).toLowerCase(); return s.includes("promosibd@gmail.com") || s.includes("mnafsarsumon") || s.includes("sumon") || s.includes("promosi"); }
+function renderCheckPanel(t){
+  const box = $("createChecklist"); if(!box) return;
+  const vals = t ? (t.checklist || {}) : {};
+  box.innerHTML = "<legend>✅ Hardcore Checklist — সব tick না করলে ticket তৈরি / Published হবে না</legend>" + HARDCORE.map(function(pair){ return '<label><input type="checkbox" class="createCheck" data-key="' + pair[0] + '"' + (vals[pair[0]] ? " checked" : "") + "> <span>" + esc(pair[1]) + (pair[0] === "freeTool" ? ' — <a href="https://theresanaiforthat.com/@taaft/video-generator/" target="_blank" rel="noopener">TAAFT</a>' : "") + "</span></label>"; }).join("") + '<div class="hint" id="createCheckHint"></div><button type="button" class="btn small ghost" id="checkReset" style="color:var(--dark);border-color:var(--line);margin-top:6px">＋ New ticket checklist</button>';
+  if($("checkFor")) $("checkFor").textContent = t ? "· " + (t.ticketNo ? t.ticketNo + " · " : "") + (t.title || "") : "· New ticket";
+  box.querySelectorAll(".createCheck").forEach(el => { el.onchange = async () => { refreshCreateGate(); if(checkTicketId){ const patch = {updatedAt: serverTimestamp(), checklistBy: me ? (me.displayName || me.email) : ""}; patch["checklist." + el.dataset.key] = el.checked; try { await updateDoc(doc(db,"tickets",checkTicketId), patch); } catch(e){ el.checked = !el.checked; refreshCreateGate(); alert("Checklist save হয়নি: " + e.message); } } }; });
+  $("checkReset").onclick = () => { checkTicketId = null; renderCheckPanel(null); };
+  refreshCreateGate();
+}
 function refreshCreateGate(){
   const state=createChecklistState();
-  const done=HARDCORE.filter(([k])=>state[k]).length;
-  $("createBtn").disabled = done !== HARDCORE.length;
+  const done=HARDCORE.filter(([k])=>state[k]).length; if($("checkCount")) $("checkCount").textContent=done+"/"+HARDCORE.length;
+  $("createBtn").disabled = !isSumon() && (checkTicketId ? true : done !== HARDCORE.length);
   const bn=n=>String(n).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
   $("createCheckHint").textContent = done===HARDCORE.length
-    ? "✅ ৭/৭ tick হয়েছে — এখন ticket তৈরি করা যাবে"
-    : bn(done)+"/৭ tick হয়েছে — সব tick করুন";
+    ? "✅ " + bn(done) + "/" + bn(HARDCORE.length) + " tick হয়েছে — এখন ticket তৈরি করা যাবে"
+    : bn(done)+"/" + bn(HARDCORE.length) + " tick হয়েছে — সব tick করুন";
 }
-document.querySelectorAll(".createCheck").forEach(c=>{c.onchange=refreshCreateGate;});
+renderCheckPanel(null);
 refreshCreateGate();
 $("createBtn").onclick = async () => {
   const checklist = createChecklistState();
   const missing = HARDCORE.filter(([k])=>!checklist[k]).map(([,label])=>label);
-  if(missing.length){ alert("⛔ Hardcore checklist বাকি:\n• "+missing.join("\n• ")+"\nসব tick না করলে ticket তৈরি হবে না।"); return; }
+  if(missing.length && !isSumon()){ alert("⛔ Hardcore checklist বাকি:\n• "+missing.join("\n• ")+"\nসব tick না করলে ticket তৈরি হবে না।"); return; }
   const title = $("tTitle").value.trim();
   if(!title){ alert("Ticket-এর নাম লিখুন"); return; }
-  await addDoc(collection(db,"tickets"), {
+  ticketSeq++; await addDoc(collection(db,"tickets"), {ticketNo:"T-"+ticketSeq,
     title, assignee: $("tAssignee").value, channel: $("tChannel").value,
     guideline: $("tGuide").value.trim(), format: selectedFormats.join(", "), language: $("tLanguage").value,
     priority: $("tPriority").value, deadline: ($("tDeadlineDate").value||"") + ($("tDeadlineTime").value ? " " + $("tDeadlineTime").value : ""),
@@ -327,20 +364,20 @@ $("createBtn").onclick = async () => {
     submitLink: "", createdBy: me.displayName || me.email,
     createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   });
-  $("tTitle").value = ""; $("tGuide").value = ""; selectedFormats=[]; document.querySelectorAll("#formatChips .chip.on").forEach(c=>c.classList.remove("on")); document.querySelectorAll(".createCheck").forEach(c=>{c.checked=false;}); refreshCreateGate();
+  $("tTitle").value = ""; $("tGuide").value = ""; selectedFormats=[]; document.querySelectorAll("#formatChips .chip.on").forEach(c=>c.classList.remove("on")); checkTicketId=null; renderCheckPanel(null);
 };
 
 const STATUSES = ["Running","Wait for Review","Finished","Published","Close"];
-function watchTickets(){
+let ticketSeq = 118, ticketMap = {}; function watchTickets(){
   const q = query(collection(db,"tickets"), orderBy("createdAt","desc"));
   unsubs.push(onSnapshot(q, snap => {
     if(snap.empty){ $("tickets").innerHTML = "<p>এখনো কোনো ticket নেই। উপরে প্রথমটা তৈরি করুন।</p>"; return; }
-    $("tickets").innerHTML = snap.docs.map(d => {
+    ticketMap={}; snap.docs.forEach(d=>{ticketMap[d.id]=d.data(); if(d.data().ticketNo) ticketSeq=Math.max(ticketSeq,parseInt(String(d.data().ticketNo).replace("T-",""))||118);}); $("tickets").innerHTML = snap.docs.map(d => {
       const t = d.data(), id = d.id;
       const cls = "st-" + String(t.status||"Running").split(" ")[0];
       const opts = STATUSES.map(s=>`<option ${s===t.status?"selected":""}>${s}</option>`).join("");
       return `<div class="ticket">
-        <h3>${esc(t.title)} <span class="pill ${cls}">${esc(t.status||"Running")}</span></h3>
+        <h3>${t.ticketNo ? esc(t.ticketNo)+" · " : ""}${esc(t.title)} <span class="pill ${cls}">${esc(t.status||"Running")}</span></h3>
         <div class="meta">👤 ${esc(t.assignee)} · 📺 ${esc(t.channel)} · তৈরি: ${esc(t.createdBy||"")}</div>
         <div class="meta">${t.format?`🎬 ${esc(t.format)} · `:""}${t.language?`🌐 ${esc(t.language)} · `:""}${t.priority?`<span class="pri-${esc(t.priority)}">⚑ ${esc(t.priority)}</span> · `:""}${t.deadline?`⏰ ${esc(t.deadline)}`:""}</div>
         ${t.guideline ? `<p>${esc(t.guideline)}</p>` : ""}
@@ -348,23 +385,23 @@ function watchTickets(){
         <progress value="${Number(t.progress)||0}" max="100"></progress>
         <div class="meta">Progress: ${Number(t.progress)||0}%</div>
         <fieldset class="hardcore">
-          <legend>✅ Hardcore Checklist (${HARDCORE.filter(([k])=>t.checklist && t.checklist[k]).length}/৭) — সব tick না হলে Published হবে না</legend>
-          ${HARDCORE.map(([k,label])=>`<label><input type="checkbox" data-check="${k}" data-id="${id}" ${t.checklist && t.checklist[k] ? "checked" : ""}> <span>${label}${k==="freeTool" ? ' — <a href="https://theresanaiforthat.com/@taaft/video-generator/" target="_blank" rel="noopener">TAAFT</a>' : ""}</span></label>`).join("")}
+          <button type="button" class="btn small ghost" data-checkopen="${id}" style="color:var(--dark);border-color:var(--line)">☑ Checklist ${HARDCORE.filter(([k])=>t.checklist && t.checklist[k]).length}/${HARDCORE.length} — খুলুন</button>
+           
         </fieldset>
         <div class="controls">
           <select data-act="status" data-id="${id}" data-prev="${esc(t.status||"Running")}">${opts}</select>
           <input type="number" min="0" max="100" value="${Number(t.progress)||0}" data-act="progress" data-id="${id}" title="Progress %">
           <input placeholder="Submit link বসান" data-act="submit" data-id="${id}">
-          <button class="btn small" data-act="poke" data-id="${id}" data-to="${esc(t.assignee)}">👉 Poke</button>
+          <select class="mini" data-reassign="${id}" title="Redistribute — কার কাজ"><option ${t.assignee==="Akash"?"selected":""}>Akash</option><option ${t.assignee==="Moni"?"selected":""}>Moni</option><option ${t.assignee==="Mukta"?"selected":""}>Mukta</option><option ${t.assignee==="Nil"?"selected":""}>Nil</option><option ${t.assignee==="Sumon"?"selected":""}>Sumon</option></select><button type="button" class="btn small ghost" data-edit="${id}" style="color:var(--dark);border-color:var(--line)">✏️ Edit</button><button class="btn small" data-act="poke" data-id="${id}" data-to="${esc(t.assignee)}">👉 Poke</button>
         </div></div>`;
     }).join("");
-    document.querySelectorAll("[data-act]").forEach(el => {
+    document.querySelectorAll("[data-checkopen]").forEach(b=>b.onclick=()=>{checkTicketId=b.dataset.checkopen; renderCheckPanel(ticketMap[checkTicketId]||{}); const p=$("checkPanel"); p.open=true; p.scrollIntoView({behavior:"smooth",block:"center"});}); document.querySelectorAll("[data-reassign]").forEach(sel=>sel.onchange=async()=>{try{await updateDoc(doc(db,"tickets",sel.dataset.reassign),{assignee:sel.value});}catch(e){alert(e.message);}}); document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=async()=>{const t=ticketMap[b.dataset.edit]||{}; const title=prompt("Ticket title",t.title||""); if(title===null)return; const guide=prompt("Guideline / বিবরণ",t.guideline||t.guide||""); if(guide===null)return; try{await updateDoc(doc(db,"tickets",b.dataset.edit),{title:title.trim()||t.title,guideline:guide});}catch(e){alert(e.message);}}); if(checkTicketId && ticketMap[checkTicketId]) renderCheckPanel(ticketMap[checkTicketId]); document.querySelectorAll("[data-act]").forEach(el => {
       el.onchange = async () => {
         const ref = doc(db,"tickets",el.dataset.id);
 if(el.dataset.act==="status"){
           if(el.value==="Published"){
-            const boxes=[...document.querySelectorAll('input[data-check][data-id="'+el.dataset.id+'"]')];
-            const miss=HARDCORE.filter(([k])=>{const b=boxes.find(x=>x.dataset.check===k);return !b || !b.checked;}).map(([,label])=>label);
+            const boxes=HARDCORE.map(([k])=>({dataset:{check:k},checked:!!(ticketMap[el.dataset.id] && ticketMap[el.dataset.id].checklist && ticketMap[el.dataset.id].checklist[k])}));
+            const miss=isSumon()?[]:HARDCORE.filter(([k])=>{const b=boxes.find(x=>x.dataset.check===k);return !b || !b.checked;}).map(([,label])=>label);
             if(miss.length){
               alert("⛔ Published করা যাবে না — hardcore checklist বাকি:\n• "+miss.join("\n• "));
               el.value = el.dataset.prev || "Running";
