@@ -1182,3 +1182,23 @@ if(uo){const p=uo.split("|");const entry=findEntry(p[0],p[1]);if(entry&&!entry.q
 }catch(err){}
 },600);
 </script>
+<!-- Login Vault fix: Request 2FA sends group-chat alert first, then asks Notification permission -->
+<script type="module">
+import {getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+let db7=null,me7=null;
+function init7(){const a=getApps();if(!a.length){setTimeout(init7,400);return;}db7=getFirestore(a[0]);onAuthStateChanged(getAuth(a[0]),u=>{me7=u;});}
+init7();
+document.addEventListener("click",async e=>{
+const btn=e.target.closest?e.target.closest(".vReq"):null;if(!btn)return;
+e.preventDefault();e.stopPropagation();
+const board=btn.closest(".vaultBoard"),entry=btn.closest(".vaultEntry");
+const agent=board?board.dataset.agent:"";
+const site=entry&&entry.querySelector("b")?entry.querySelector("b").textContent.trim():"";
+if(!db7||!me7){alert("Age sign in korun.");return;}
+const text="🔐 2FA Request: "+agent+" er "+site+" login er jonno 2FA / SMS / mail code lagbe. Please code pathan.";
+try{await addDoc(collection(db7,"messages"),{name:me7.displayName||me7.email,from:me7.displayName||me7.email,email:me7.email,text:text,scope:"group",to:"",seenBy:[me7.email],createdAt:serverTimestamp()});alert("2FA request group chat-e pathano hoyeche: "+agent+" · "+site);}catch(err){alert(err.message);return;}
+if("Notification" in window){Notification.requestPermission().then(perm=>{if(perm==="granted"){try{new Notification("🔐 2FA requested",{body:agent+" · "+site+" — group chat-e alert pathano hoyeche."});}catch(err){}}}).catch(()=>{});}
+},true);
+</script>
