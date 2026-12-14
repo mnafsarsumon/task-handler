@@ -826,3 +826,7 @@ setInterval(()=>{document.querySelectorAll(".a-nil *").forEach(el=>{if(!el.child
 setInterval(()=>{document.querySelectorAll("small,div,span,p").forEach(el=>{if(!el.children.length&&el.textContent.trim()==="Kintu · Development / planning")el.textContent="Development/planning";});},400);
 </script>
 <style>.agents .a-nil small:last-of-type{display:none!important}</style></style>
+<style>.agents .a-nil small:last-of-type{display:block!important}</style>
+<script>
+setInterval(()=>{document.querySelectorAll(".agents .a-nil small").forEach(el=>{if(el.textContent.includes("Kintu · Development"))el.textContent="Development/planning · Kintu";});},400);
+</script>
