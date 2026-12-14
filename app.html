@@ -830,3 +830,141 @@ setInterval(()=>{document.querySelectorAll("small,div,span,p").forEach(el=>{if(!
 <script>
 setInterval(()=>{document.querySelectorAll(".agents .a-nil small").forEach(el=>{if(el.textContent.includes("Kintu · Development"))el.textContent="Development/planning · Kintu";});},400);
 </script>
+<!-- Update 2026-12-14b: old-style agent cards, folding, edit/save, master shortcuts, auto stats, checklist all -->
+<style>
+.oldAgent{background:rgba(255,255,255,.96);color:#431407;border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:600;font-size:.86rem;line-height:1.55;text-align:left}
+.statePill{display:inline-block;padding:2px 11px;border-radius:999px;color:#fff;font-weight:900;font-size:.8rem}
+.st-Working{background:#2563eb}.st-Idle{background:#65a30d}.st-Warming{background:#d97706}.st-Busy{background:#dc2626}
+.handlerPill{display:inline-block;background:#ffedd5;border:1.5px solid #fb923c;color:#9a3412;border-radius:999px;padding:1px 9px;margin:2px 3px 2px 0;font-size:.78rem;font-weight:800}
+.foldHead{cursor:pointer;user-select:none}
+.foldHead .foldArrow{float:right;color:#c2410c;font-weight:900}
+.card.folded>*:not(h2){display:none!important}
+.editSaveRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.editSaveRow button,.checkAllRow button{background:#fff7ed;border:2px solid #fb923c;color:#9a3412;border-radius:999px;padding:7px 14px;font-weight:800;cursor:pointer}
+.editSaveRow button:disabled{opacity:.45;cursor:not-allowed}
+.ticketEditForm{display:none;margin-top:10px;background:#fffaf5;border:1.5px solid #fed7aa;border-radius:12px;padding:10px}
+.ticketEditForm.open{display:block}
+.checkAllRow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.autoStats{grid-column:1/-1;font-size:11px;font-weight:800;color:#65a30d}
+</style>
+<script type="module">
+import {getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,doc,updateDoc,setDoc,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+let db3=null,me3=null,tickets3={},owners3={},credit3={};
+const AGENT_INFO={
+ Sumon:{cls:"a-sumon",email:"promosibd@gmail.com",holder:"Sumon"},
+ Nil:{cls:"a-nil",email:"orghoafsarbd@gmail.com",holder:"Nil"},
+ Akash:{cls:"a-akash",email:"grihosto@gmail.com",holder:"Akash"},
+ Moni:{cls:"a-moni",email:"jibonjapon.life@gmail.com",holder:"Moni"},
+ Mukta:{cls:"a-mukta",email:"bokabaksho.bangla@gmail.com",holder:"Mukta"}};
+const CHAN3=[["muslima","Muslima","Akash","promosibd@gmail.com"],["khamare","Khamare","Akash","khamarebd@gmail.com"],["jibon-japon","Jibon Japon","Akash","jibonjapon.life@gmail.com"],["rupshinger","Rupshinger","Akash","rupshinger@gmail.com"],["ai-school","AI School","Akash","promosibd@gmail.com"],["kintu","Kintu","Nil","orghoafsarbd@gmail.com"],["tipponi","Tipponi","Moni","mnafsarsumon@gmail.com"],["goppobazz","Goppobazz","Moni","eshikash@gmail.com"],["kobiyal","Kobiyal","Mukta","pranantochowdhuryakash@gmail.com"],["gatok","Gatok","Mukta","gatokstudio@gmail.com"],["babutv","BabuTV","Mukta","promosibd@gmail.com"],["gurugriho","Gurugriho","Mukta","promosibd@gmail.com"],["rosoi-ghor","Rosoi Ghor","Unassigned","promosibd@gmail.com"]];
+function esc3(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function init3(){const apps=getApps();if(!apps.length){setTimeout(init3,400);return;}db3=getFirestore(apps[0]);
+ onAuthStateChanged(getAuth(apps[0]),u=>{me3=u;if(!u)return;
+  onSnapshot(collection(db3,"tickets"),s=>{tickets3={};s.forEach(d=>tickets3[d.id]=d.data());enhance3();});
+  onSnapshot(collection(db3,"channelOwners"),s=>{owners3={};s.forEach(d=>owners3[d.id]=d.data());enhance3();});
+  onSnapshot(collection(db3,"creditBoard"),s=>{credit3={};s.forEach(d=>credit3[d.id]=d.data());enhance3();});
+ });}
+init3();
+function agentState(open,online){if(open>=4)return "Busy";if(open>=2)return "Working";if(open===1)return online?"Working":"Warming";return online?"Idle":"Warming";}
+function enhanceAgents(){
+ Object.entries(AGENT_INFO).forEach(([name,info])=>{
+  const card=document.querySelector(".agents ."+info.cls);if(!card)return;
+  const mine=Object.values(tickets3).filter(t=>t.assignee===name);
+  const open=mine.filter(t=>!["Finished","Published","Close"].includes(t.status));
+  const running=open.filter(t=>t.status==="Running");
+  const current=running[0]||open[0];
+  const online=card.textContent.includes("🟢");
+  const state=agentState(open.length,online);
+  const chans=CHAN3.filter(c=>((owners3[c[0]]&&owners3[c[0]].owner)||c[2])===name);
+  const pills=chans.length?chans.map(c=>'<span class="handlerPill">'+esc3(c[1])+'</span>').join(""):"—";
+  const gmails=chans.map(c=>esc3((owners3[c[0]]&&owners3[c[0]].gmail)||c[3])).join(", ")||"—";
+  let tokenLine;
+  if(name==="Nil")tokenLine="Token weekly: <b>32% used</b> · Refresh: 20 Dec 11:21 PM +06 · Additional 665M left (<b>66.5% of 1B</b>)";
+  else if(name==="Sumon")tokenLine="Token weekly: —% · Refresh: — · Master / verdict (1B pool)";
+  else{const raw=credit3[name]&&(credit3[name].credit!=null?credit3[name].credit:credit3[name].token);const num=Number(raw);const bal=isNaN(num)?"—":num;const pct=isNaN(num)?"—":(num/10000000).toFixed(2);tokenLine="Token weekly: —% · Refresh: — · Balance: <b>"+bal+"</b> ("+pct+"% of 1B)";}
+  const html='<span class="statePill st-'+state+'">'+state+'</span> '+(online?"🟢 Online":"⚪ Offline")+
+   "<br>🎫 Ticket: <b>"+esc3(current?((current.ticketNo?current.ticketNo+" · ":"")+current.title):"No open ticket")+"</b>"+
+   "<br>📌 Assignment: "+esc3(name)+" · "+open.length+" open · "+running.length+" running"+
+   "<br>📺 Channel handler: "+pills+
+   "<br>✉ Dedicated email: "+esc3(info.email)+"<br>🔐 Gmail holder: "+esc3(info.holder)+" · Channel Gmail: "+gmails+
+   "<br>💳 "+tokenLine;
+  let box=card.querySelector(".oldAgent");
+  if(!box){box=document.createElement("div");box.className="oldAgent";card.appendChild(box);}
+  if(box.innerHTML!==html)box.innerHTML=html;
+ });
+}
+function enhanceHeader(){
+ const nav=document.querySelector(".headLinks");if(!nav||nav.dataset.master)return;nav.dataset.master="1";
+ nav.insertAdjacentHTML("beforeend",'<a href="https://mnafsarsumon.github.io/sumon-channels/tools-bank.html" target="_blank" rel="noopener" title="Tools master shortcut">🛠 Tools</a><a href="https://mnafsarsumon.github.io/sumon-channels/resources.html" target="_blank" rel="noopener" title="Resource Bank master shortcut">📚 Resource Bank</a><a href="#bizbondhu" title="BizBondhu master shortcut">🤝 BizBondhu</a>');
+}
+function makeFoldable(id){
+ const sec=document.getElementById(id);if(!sec||sec.dataset.fold)return;sec.dataset.fold="1";sec.classList.add("folded");
+ const h=sec.querySelector("h2");if(!h)return;h.classList.add("foldHead");h.title="Click to open / fold";
+ const arrow=document.createElement("span");arrow.className="foldArrow";arrow.textContent="▸ Open";h.appendChild(arrow);
+ h.onclick=()=>{sec.classList.toggle("folded");arrow.textContent=sec.classList.contains("folded")?"▸ Open":"▾ Fold";};
+ sec.dataset.unfold=()=>{};
+}
+function unfold(id){const sec=document.getElementById(id);if(sec&&sec.classList.contains("folded")){const h=sec.querySelector("h2");if(h)h.click();}}
+document.addEventListener("click",e=>{const a=e.target.closest?e.target.closest('a[href^="#"]'):null;if(!a)return;const id=a.getAttribute("href").slice(1);if(id==="ticketing"||id==="chat")setTimeout(()=>unfold(id),50);});
+function enhanceTicketEdit(){
+ document.querySelectorAll(".ticket").forEach(card=>{
+  if(card.querySelector(".editSaveRow"))return;
+  const ctrl=card.querySelector("[data-reassign],[data-act],[data-id]");
+  const id=ctrl?(ctrl.dataset.reassign||ctrl.dataset.id||ctrl.dataset.act):"";if(!id)return;
+  const row=document.createElement("div");row.className="editSaveRow";
+  const edit=document.createElement("button");edit.type="button";edit.className="editSaveBtn";edit.textContent="✏️ Edit ticket";
+  const save=document.createElement("button");save.type="button";save.className="editSaveBtn";save.textContent="💾 Save";save.disabled=true;
+  const form=document.createElement("div");form.className="ticketEditForm";
+  form.innerHTML='<label>Title<input class="teTitle"></label><label>Guideline / বিবরণ<textarea class="teGuide" rows="3"></textarea></label>';
+  edit.onclick=()=>{const t=tickets3[id]||{};form.querySelector(".teTitle").value=t.title||"";form.querySelector(".teGuide").value=t.guideline||t.desc||"";form.classList.toggle("open");save.disabled=!form.classList.contains("open");if(form.classList.contains("open"))form.querySelector(".teTitle").focus();};
+  save.onclick=async()=>{if(!db3){alert("Age sign in korun.");return;}save.disabled=true;save.textContent="💾 Saving...";
+   try{await updateDoc(doc(db3,"tickets",id),{title:form.querySelector(".teTitle").value.trim(),guideline:form.querySelector(".teGuide").value.trim(),editedAt:serverTimestamp()});save.textContent="💾 Saved ✓";form.classList.remove("open");}
+   catch(e){alert(e.message);save.disabled=false;save.textContent="💾 Save";}};
+  row.append(edit,save);card.append(row,form);
+ });
+}
+function setChecks(boxes,val){boxes.forEach(b=>{if(b.checked!==val){b.checked=val;b.dispatchEvent(new Event("change",{bubbles:true}));}});}
+function enhanceChecklist(){
+ const panel=document.getElementById("checkPanel");
+ if(panel&&!panel.querySelector(".checkAllRow")){
+  const row=document.createElement("div");row.className="checkAllRow";
+  const all=document.createElement("button");all.type="button";all.className="checkAllBtn";all.textContent="☑ All select";
+  const clear=document.createElement("button");clear.type="button";clear.className="checkAllBtn";clear.textContent="☐ Clear all";
+  const note=document.createElement("span");note.textContent="Individual tick-o kora jabe";
+  all.onclick=e=>{e.preventDefault();setChecks([...panel.querySelectorAll('input[type="checkbox"]')],true);};
+  clear.onclick=e=>{e.preventDefault();setChecks([...panel.querySelectorAll('input[type="checkbox"]')],false);};
+  row.append(all,clear,note);
+  const fs=document.getElementById("createChecklist");if(fs)panel.insertBefore(row,fs);else panel.appendChild(row);
+ }
+ document.querySelectorAll("fieldset,details,div").forEach(box=>{
+  const boxes=box.querySelectorAll(':scope > label > input[type="checkbox"],:scope > input[type="checkbox"]');
+  if(boxes.length>=5&&!box.querySelector(".checkAllRow")&&box.id!=="createChecklist"){
+   const row=document.createElement("div");row.className="checkAllRow";
+   const all=document.createElement("button");all.type="button";all.className="checkAllBtn";all.textContent="☑ All select";
+   const clear=document.createElement("button");clear.type="button";clear.className="checkAllBtn";clear.textContent="☐ Clear all";
+   all.onclick=()=>setChecks([...box.querySelectorAll('input[type="checkbox"]')],true);
+   clear.onclick=()=>setChecks([...box.querySelectorAll('input[type="checkbox"]')],false);
+   row.append(all,clear);box.prepend(row);
+  }
+ });
+}
+const statsTimers={};
+function enhanceAutoStats(){
+ document.querySelectorAll("#chanGrid .chanRow").forEach(row=>{
+  const box=row.querySelector(".chanStats");if(!box||box.dataset.auto)return;box.dataset.auto="1";
+  const id=row.dataset.aiSchool?"ai-school":row.dataset.channel;if(!id)return;
+  const note=document.createElement("span");note.className="autoStats";note.textContent="↻ Auto-update on";box.appendChild(note);
+  box.querySelectorAll("[data-stat]").forEach(inp=>{
+   inp.addEventListener("input",()=>{note.textContent="↻ Auto-saving...";clearTimeout(statsTimers[id]);
+    statsTimers[id]=setTimeout(async()=>{if(!db3)return;const stats={};box.querySelectorAll("[data-stat]").forEach(i=>stats[i.dataset.stat]=i.value.trim()||"—");
+     try{await setDoc(doc(db3,"channelOwners",id),{stats:stats,statsUpdatedAt:serverTimestamp()},{merge:true});note.textContent="↻ Auto-update on · Saved ✓ "+new Date().toLocaleTimeString();}
+     catch(e){note.textContent="⚠ Auto-save failed";console.warn(e);}},800);});
+  });
+ });
+}
+function enhance3(){try{enhanceAgents();enhanceHeader();makeFoldable("ticketing");makeFoldable("chat");enhanceTicketEdit();enhanceChecklist();enhanceAutoStats();}catch(e){console.warn("enhance3",e);}}
+enhance3();setInterval(enhance3,900);
+</script>
+<style>.editSaveBtn{background:#fff7ed;border:2px solid #fb923c;color:#9a3412;border-radius:999px;padding:7px 14px;font-weight:800;cursor:pointer}.editSaveBtn:disabled{opacity:.45}.checkAllBtn{background:#fff7ed;border:2px solid #fb923c;color:#9a3412;border-radius:999px;padding:7px 14px;font-weight:800;cursor:pointer}.foldArrow{float:right;color:#c2410c;font-weight:900}</style>
