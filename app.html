@@ -968,3 +968,130 @@ function enhance3(){try{enhanceAgents();enhanceHeader();makeFoldable("ticketing"
 enhance3();setInterval(enhance3,900);
 </script>
 <style>.editSaveBtn{background:#fff7ed;border:2px solid #fb923c;color:#9a3412;border-radius:999px;padding:7px 14px;font-weight:800;cursor:pointer}.editSaveBtn:disabled{opacity:.45}.checkAllBtn{background:#fff7ed;border:2px solid #fb923c;color:#9a3412;border-radius:999px;padding:7px 14px;font-weight:800;cursor:pointer}.foldArrow{float:right;color:#c2410c;font-weight:900}</style>
+<!-- Login Vault 2026-12-14: encrypted passwords, active toggle, 2FA box + request -->
+<style>
+.vaultBoard{margin-top:14px;background:#fffdf7;border:2px solid #fed7aa;border-radius:14px;padding:12px;color:#431407}
+.vaultNote{display:block;color:#9a3412;font-size:.8rem;font-weight:700;margin:4px 0 8px;line-height:1.5}
+.vaultBtn{background:#fff7ed;border:2px solid #fb923c;color:#9a3412;border-radius:999px;padding:6px 13px;font-weight:800;cursor:pointer;margin:3px 4px 3px 0;font-size:.82rem}
+.vaultBtn.primary{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;border-color:#ea580c}
+.vaultForm{display:none;margin-top:10px;background:#fff;border:1.5px solid #fed7aa;border-radius:12px;padding:10px}
+.vaultForm.open{display:block}
+.vaultEntry{background:#fff;border:2px solid #e7e5e4;border-radius:12px;padding:10px;margin-top:10px;line-height:1.55;font-size:.9rem}
+.vaultEntry.activeLogin{background:#dcfce7;border-color:#22c55e}
+.vaultPass{font-family:monospace;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:2px 9px}
+.codeBox{display:none;margin-top:8px;background:#fffaf5;border:1.5px dashed #fb923c;border-radius:10px;padding:9px}
+.codeBox.open{display:block}
+</style>
+<script type="module">
+import {getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,addDoc,doc,updateDoc,deleteDoc,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+let db4=null,me4=null,vaultData={};
+const VAULT_AGENTS=["Nil","Akash","Moni","Mukta"];
+function esc4(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function b64(bytes){let s="";bytes.forEach(b=>s+=String.fromCharCode(b));return btoa(s);}
+function unb64(str){return Uint8Array.from(atob(str),c=>c.charCodeAt(0));}
+async function vaultKey(pass,salt){
+ const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",salt:salt,iterations:150000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);}
+async function encryptPass(plain,pass){
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const key=await vaultKey(pass,salt);
+ const data=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,new TextEncoder().encode(plain));
+ return {salt:b64(salt),iv:b64(iv),data:b64(new Uint8Array(data))};}
+async function decryptPass(cipher,pass){
+ const key=await vaultKey(pass,unb64(cipher.salt));
+ const data=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(cipher.iv)},key,unb64(cipher.data));
+ return new TextDecoder().decode(data);}
+function askPass(action){return prompt("🔐 Vault passphrase din ("+action+"). Password AES-GCM encrypt kora thake, passphrase save hoy na. Bhule gele password recover hobe na.");}
+function init4(){const apps=getApps();if(!apps.length){setTimeout(init4,400);return;}db4=getFirestore(apps[0]);
+ onAuthStateChanged(getAuth(apps[0]),u=>{me4=u;if(!u)return;
+  onSnapshot(collection(db4,"loginVault"),s=>{vaultData={};s.forEach(d=>vaultData[d.id]={...d.data(),_id:d.id});renderVaultLists(true);},e=>console.warn("vault",e));
+ });}
+init4();
+function agentOfCard(card){return VAULT_AGENTS.find(a=>card.textContent.includes(a))||"";}
+function ensureBoards(){
+ const grid=document.getElementById("loginGrid");if(!grid)return;
+ [...grid.children].forEach(card=>{
+  const agent=agentOfCard(card);if(!agent||card.querySelector(".vaultBoard"))return;
+  const board=document.createElement("div");board.className="vaultBoard";board.dataset.agent=agent;
+  board.innerHTML="<b>🔐 Login Vault · "+agent+"</b>"+
+   '<small class="vaultNote">Vault secure: password plaintext save hoy na — AES-GCM encrypt kore Firestore-e long-term thake, screen-e masked (••••••••). Eye view-te vault passphrase lagbe.</small>'+
+   '<button type="button" class="vaultBtn primary vAdd">＋ Add New Login</button>'+
+   '<form class="vaultForm">'+ 
+   '<label>App / Site<input class="vSite" placeholder="YouTube / Facebook / cPanel" required></label>'+
+   '<label>Gmail<input class="vGmail" type="email" placeholder="channel@gmail.com"></label>'+
+   '<label>ID<input class="vId" placeholder="Login ID / username"></label>'+
+   '<label>Password<span style="display:flex;gap:6px"><input class="vPass" type="password" autocomplete="new-password" placeholder="Password (masked)"><button type="button" class="vaultBtn vEyeForm">👁</button></span></label>'+
+   '<label>2-step note<input class="vNote" placeholder="2-step: SMS / mail / authenticator note"></label>'+
+   '<button type="submit" class="vaultBtn primary">💾 Save login</button><button type="button" class="vaultBtn vCancel">Cancel</button></form>'+
+   '<div class="vaultList"></div>';
+  card.appendChild(board);wireBoard(board,agent);renderVaultLists(true);
+ });
+}
+function wireBoard(board,agent){
+ const form=board.querySelector(".vaultForm");
+ board.querySelector(".vAdd").onclick=()=>{form.reset();form.dataset.editId="";form.classList.toggle("open");};
+ board.querySelector(".vCancel").onclick=()=>{form.reset();form.dataset.editId="";form.classList.remove("open");};
+ board.querySelector(".vEyeForm").onclick=()=>{const p=form.querySelector(".vPass");p.type=p.type==="password"?"text":"password";};
+ form.onsubmit=async e=>{e.preventDefault();if(!db4||!me4){alert("Age sign in korun.");return;}
+  const editId=form.dataset.editId||"";
+  const plain=form.querySelector(".vPass").value;
+  let cipher=editId&&vaultData[editId]?vaultData[editId].passwordCipher:null;
+  if(plain){const pass=askPass("save");if(!pass){alert("Passphrase chara password save hobe na.");return;}cipher=await encryptPass(plain,pass);}
+  if(!cipher){alert("Password din.");return;}
+  const data={agent:agent,site:form.querySelector(".vSite").value.trim(),gmail:form.querySelector(".vGmail").value.trim(),loginId:form.querySelector(".vId").value.trim(),passwordCipher:cipher,twoStepNote:form.querySelector(".vNote").value.trim(),updatedAt:serverTimestamp(),updatedBy:me4.email};
+  try{if(editId)await updateDoc(doc(db4,"loginVault",editId),data);
+   else await addDoc(collection(db4,"loginVault"),{...data,active:false,code:"",createdAt:serverTimestamp()});
+   form.reset();form.dataset.editId="";form.classList.remove("open");}
+  catch(err){alert(err.message);}};
+}
+function renderVaultLists(force){
+ document.querySelectorAll(".vaultBoard").forEach(board=>{
+  const agent=board.dataset.agent;
+  const entries=Object.values(vaultData).filter(v=>v.agent===agent).sort((a,b)=>(b.active?1:0)-(a.active?1:0));
+  const sig=JSON.stringify(entries.map(v=>[v._id,v.site,v.gmail,v.loginId,v.active,v.code,v.twoStepNote]));
+  if(!force&&board.dataset.sig===sig)return;board.dataset.sig=sig;
+  const list=board.querySelector(".vaultList");
+  list.innerHTML=entries.length?"":'<small class="vaultNote">Ekhono login add kora hoy ni.</small>';
+  entries.forEach(v=>{
+   const el=document.createElement("div");el.className="vaultEntry"+(v.active?" activeLogin":"");
+   el.innerHTML="<b>"+esc4(v.site)+"</b> "+(v.active?"🟢 Active":"⚪")+
+    "<br>✉ Gmail: "+esc4(v.gmail||"—")+"<br>🪪 ID: "+esc4(v.loginId||"—")+
+    '<br>🔑 Password: <span class="vaultPass vMask">••••••••</span>'+
+    (v.twoStepNote?"<br>🛡 2-step note: "+esc4(v.twoStepNote):"<br>🛡 2-step note: —")+
+    '<br><button type="button" class="vaultBtn vActive">'+(v.active?"🟢 Active":"Set active")+'</button>'+
+    '<button type="button" class="vaultBtn vEye">👁 View</button>'+
+    '<button type="button" class="vaultBtn vEdit">✏️ Edit</button>'+
+    '<button type="button" class="vaultBtn vErase">🗑 Erase</button>'+
+    '<button type="button" class="vaultBtn primary vReq">📩 Request 2FA</button>'+
+    '<button type="button" class="vaultBtn vCodeToggle">🔢 2FA / SMS / Mail code</button>'+
+    '<div class="codeBox"><label>2FA / SMS / Mail code<input class="vCode" value="'+esc4(v.code||"")+'" placeholder="Code boshan"></label>'+
+    '<small class="vaultNote">2-step verification code ashle ekhane boshan, login er por Clear kore din.</small>'+
+    '<button type="button" class="vaultBtn vCodeSave">💾 Save code</button><button type="button" class="vaultBtn vCodeClear">Clear code</button></div>';
+   el.querySelector(".vActive").onclick=async()=>{const others=entries.filter(x=>x._id!==v._id);
+    await Promise.all([updateDoc(doc(db4,"loginVault",v._id),{active:!v.active}),...others.map(x=>updateDoc(doc(db4,"loginVault",x._id),{active:false}))]);};
+   el.querySelector(".vEye").onclick=async()=>{const pass=askPass("view");if(!pass)return;
+    try{const plain=await decryptPass(v.passwordCipher,pass);const m=el.querySelector(".vMask");m.textContent=plain;setTimeout(()=>{m.textContent="••••••••";},10000);}
+    catch(e){alert("Passphrase bhul — password decrypt hoyni.");}};
+   el.querySelector(".vEdit").onclick=()=>{const form=board.querySelector(".vaultForm");form.dataset.editId=v._id;
+    form.querySelector(".vSite").value=v.site||"";form.querySelector(".vGmail").value=v.gmail||"";form.querySelector(".vId").value=v.loginId||"";
+    form.querySelector(".vPass").value="";form.querySelector(".vPass").placeholder="Blank rakhle ager password thakbe";
+    form.querySelector(".vNote").value=v.twoStepNote||"";form.classList.add("open");form.scrollIntoView({behavior:"smooth",block:"center"});};
+   el.querySelector(".vErase").onclick=async()=>{if(confirm(v.site+" login erase korben?"))await deleteDoc(doc(db4,"loginVault",v._id));};
+   el.querySelector(".vCodeToggle").onclick=()=>el.querySelector(".codeBox").classList.toggle("open");
+   el.querySelector(".vCodeSave").onclick=async()=>{await updateDoc(doc(db4,"loginVault",v._id),{code:el.querySelector(".vCode").value.trim(),codeAt:serverTimestamp()});alert("Code save hoyeche.");};
+   el.querySelector(".vCodeClear").onclick=async()=>{el.querySelector(".vCode").value="";await updateDoc(doc(db4,"loginVault",v._id),{code:"",codeAt:serverTimestamp()});};
+   el.querySelector(".vReq").onclick=async()=>{
+    let perm="unsupported";
+    if("Notification" in window){try{perm=await Notification.requestPermission();}catch(e){}}
+    const text="🔐 2FA Request: "+agent+" er "+v.site+" login er jonno 2FA / SMS / mail code lagbe. Please code pathan.";
+    try{await addDoc(collection(db4,"messages"),{name:me4.displayName||me4.email,from:me4.displayName||me4.email,email:me4.email,text:text,scope:"group",to:"",attachment:null,seenBy:[me4.email],createdAt:serverTimestamp()});}catch(e){alert(e.message);return;}
+    if(perm==="granted"){try{new Notification("🔐 2FA requested",{body:agent+" · "+v.site+" — group chat-e alert pathano hoyeche."});}catch(e){}}
+    alert("2FA request group chat-e pathano hoyeche: "+agent+" · "+v.site);};
+   list.appendChild(el);
+  });
+ });
+}
+ensureBoards();setInterval(()=>{ensureBoards();renderVaultLists(false);},900);
+</script>
