@@ -733,5 +733,9 @@ function enhanceTickets(){
 function enhance(){try{enhanceStatic();enhanceChannels();enhanceLogin();enhanceTickets();}catch(e){console.warn("enhance",e);}}
 enhance();setInterval(enhance,900);
 </script>
+<style>.float{flex-direction:column!important}</style>
+<script>
+setInterval(()=>{const g=document.getElementById("loginGrid");if(!g)return;[...g.children].forEach(c=>{if(c.textContent.includes("Akash")&&!c.textContent.includes("AI School")){const d=document.createElement("div");d.textContent="AI School";const s=document.createElement("div");s.textContent="✉ promosibd@gmail.com";const svc=c.querySelector(".svc");if(svc){c.insertBefore(d,svc);c.insertBefore(s,svc);}else{c.append(d,s);}}});},900);
+</script>
 </body>
 </html>
