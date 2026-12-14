@@ -76,7 +76,7 @@ progress{width:100%;height:14px;accent-color:var(--orange)}
 footer{text-align:center;color:var(--muted);padding:24px;font-size:.9rem}
 a{color:var(--dark);word-break:break-all}
 .chan{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.chan>div{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fffaf5} .chanRow{padding:8px 0;border-bottom:1px dashed var(--line)} .chanRow:last-child{border-bottom:0;padding-bottom:0} .chanGmail{display:block;color:var(--muted);font-size:.85rem;word-break:break-all} .chanCtl{display:flex;gap:6px;margin-top:4px} .chanCtl select{flex:0 0 108px;width:108px;padding:6px 8px;font-size:.85rem;border-radius:10px} .chanCtl input{flex:1;min-width:0;width:auto;padding:6px 8px;font-size:.85rem;border-radius:10px}.creditCtl{display:flex;gap:6px;align-items:center;margin-top:6px}.creditCtl input{width:90px;padding:5px 8px;font-size:.85rem;border-radius:10px}.mini{width:auto;padding:6px 8px;font-size:.85rem;border-radius:10px}.infoList{margin:6px 0 0 18px}.infoList li{margin:4px 0}details.hardcore summary{cursor:pointer;font-weight:800;color:var(--dark)}
+.chan>div{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fffaf5} .chanRow{padding:8px 0;border-bottom:1px dashed var(--line)} .chanRow:last-child{border-bottom:0;padding-bottom:0} .chanGmail{display:block;color:var(--muted);font-size:.85rem;word-break:break-all} .chanCtl{display:flex;gap:6px;margin-top:4px} .chanCtl select{flex:0 0 108px;width:108px;padding:6px 8px;font-size:.85rem;border-radius:10px} .chanCtl input{flex:1;min-width:0;width:auto;padding:6px 8px;font-size:.85rem;border-radius:10px}.creditCtl{display:flex;gap:6px;align-items:center;margin-top:6px}.creditCtl input{width:90px;padding:5px 8px;font-size:.85rem;border-radius:10px}.mini{width:auto;padding:6px 8px;font-size:.85rem;border-radius:10px}.infoList{margin:6px 0 0 18px}.infoList li{margin:4px 0}details.hardcore summary{cursor:pointer;font-weight:800;color:var(--dark)}.float{gap:5px}.float a{padding:7px 12px;font-size:.85rem}
 </style>
 </head>
 <body>
@@ -286,7 +286,7 @@ $("signInBtn").onclick = async () => {
 
 onAuthStateChanged(auth, user => { document.querySelectorAll("[data-auth-section]").forEach(s => s.style.display = user ? "" : "none"); if(typeof refreshCreateGate === "function") refreshCreateGate();
   unsubs.forEach(u => u()); unsubs = [];
-  me = user;
+  me = user; if(typeof refreshCreateGate === "function") refreshCreateGate();
   $("loginCard").classList.toggle("hidden", !!user);
   $("appBox").classList.toggle("hidden", !user);
   $("userBox").innerHTML = user
