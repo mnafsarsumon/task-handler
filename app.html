@@ -1202,3 +1202,117 @@ try{await addDoc(collection(db7,"messages"),{name:me7.displayName||me7.email,fro
 if("Notification" in window){Notification.requestPermission().then(perm=>{if(perm==="granted"){try{new Notification("🔐 2FA requested",{body:agent+" · "+site+" — group chat-e alert pathano hoyeche."});}catch(err){}}}).catch(()=>{});}
 },true);
 </script>
+<!-- Working-due fixes 2026-12-14: login reason, exact 2FA format, code auto-expire 5 min, name mapping, poke seen star/tick, Sync + auto token label -->
+<style>
+.syncBtn{background:#7c2d12;color:#fff;font-weight:800;border:0;padding:8px 14px;border-radius:999px;cursor:pointer;font-size:.95rem}
+.autoTokenLabel{display:block;background:#dcfce7;border:1.5px solid #22c55e;color:#166534;font-weight:800;border-radius:10px;padding:7px 10px;margin:6px 0 10px;font-size:.88rem}
+.autoTokenMini{display:block;margin-top:6px;font-size:.75rem;font-weight:800;opacity:.95}
+.nameMapNote{background:#fff7ed;border:1.5px solid #fb923c;color:#9a3412;font-weight:800;border-radius:10px;padding:8px 11px;margin:8px 0;font-size:.9rem}
+.vReasonText{display:block;margin-top:4px;font-weight:700;color:#9a3412}
+.vCodeExpiry{display:block;margin:6px 0;font-weight:800;color:#b45309;font-size:.85rem}
+.pokeStar{font-size:1rem;margin-left:5px}
+.msg.pokeMsg{border:2px solid #fed7aa}
+.msg.pokeSeenMsg{background:#fffbeb!important;border-color:#f59e0b!important}
+</style>
+<script type="module">
+import {getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,addDoc,doc,updateDoc,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+let db8=null,me8=null,vault8={};
+const expireGuard={};
+function init8(){const a=getApps();if(!a.length){setTimeout(init8,400);return;}db8=getFirestore(a[0]);onAuthStateChanged(getAuth(a[0]),u=>{me8=u;if(!u)return;onSnapshot(collection(db8,"creditBoard"),s=>{vault8={};s.forEach(d=>vault8[d.id]={...d.data(),_id:d.id});});});}
+init8();
+function mappedName(){if(!me8)return "";const em=(me8.email||"").toLowerCase();if(em==="promosibd@gmail.com")return "নীল · Nil (promosibd)";if(em==="mnafsarsumon@gmail.com")return "সুমন · Sumon (mnafsarsumon)";return me8.displayName||me8.email;}
+function entryData8(agent,site){return Object.values(vault8).find(x=>x.agent===agent&&x.site===site&&x.passwordCipher)||null;}
+function key8(el){const b=el.closest(".vaultBoard"),e=el.closest(".vaultEntry");if(!b||!e)return null;return {agent:b.dataset.agent,site:e.querySelector("b")?e.querySelector("b").textContent.trim():"",entry:e,board:b};}
+async function send2FA(agent,site,reason){
+if(!db8||!me8){alert("Age sign in korun.");return;}
+const text=agent+" is asking for "+site+" login / 2FA PIN for "+reason+". Please provide PIN/login to proceed";
+try{await addDoc(collection(db8,"messages"),{name:mappedName(),from:mappedName(),email:me8.email,text:text,scope:"group",to:"",seenBy:[me8.email],createdAt:serverTimestamp()});alert("2FA request group chat-e pathano hoyeche: "+agent+" · "+site);}catch(err){alert(err.message);return;}
+if("Notification" in window){Notification.requestPermission().then(perm=>{if(perm==="granted"){try{new Notification("🔐 2FA requested",{body:text});}catch(err){}}}).catch(()=>{});}
+}
+function reasonBar(agent,site){
+let bar=document.getElementById("vaultReasonBar");
+if(!bar){bar=document.createElement("div");bar.id="vaultReasonBar";bar.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9999;background:#431407;color:#fff;padding:14px 18px;border-radius:14px;font-weight:800;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:92vw;flex-wrap:wrap";document.body.appendChild(bar);}
+bar.innerHTML="";
+const span=document.createElement("span");span.textContent="📩 "+agent+" · "+site+" — reason:";
+const inp=document.createElement("input");inp.placeholder="Login reason — e.g. channel login verify";inp.style.cssText="width:260px;padding:9px 12px;border-radius:10px;border:0";
+const send=document.createElement("button");send.type="button";send.className="vaultBtn primary";send.textContent="Send request";
+const cancel=document.createElement("button");cancel.type="button";cancel.className="vaultBtn";cancel.textContent="Cancel";
+send.onclick=()=>{const r=inp.value.trim();if(!r){alert("Reason din — reason chara 2FA request jabe na.");inp.focus();return;}bar.remove();send2FA(agent,site,r);};
+cancel.onclick=()=>bar.remove();
+bar.append(span,inp,send,cancel);inp.focus();
+}
+document.addEventListener("click",e=>{
+const t=e.target.closest?e.target:null;if(!t)return;
+const req=t.closest(".vReq2");
+if(req){e.preventDefault();e.stopPropagation();const k=key8(req);if(!k)return;const v=entryData8(k.agent,k.site);const reason=v&&v.reason?String(v.reason).trim():"";if(reason)send2FA(k.agent,k.site,reason);else reasonBar(k.agent,k.site);return;}
+const edit=t.closest(".vEdit");
+if(edit){const k=key8(edit);if(k)setTimeout(()=>{const form=k.board.querySelector(".vaultForm");const inp=form?form.querySelector(".vReason"):null;const v=entryData8(k.agent,k.site);if(inp)inp.value=v&&v.reason?v.reason:"";},120);return;}
+const add=t.closest(".vAdd");
+if(add){const board=add.closest(".vaultBoard");if(board){try{sessionStorage.removeItem("vaultReasonDraft-"+board.dataset.agent);}catch(err){}setTimeout(()=>{const inp=board.querySelector(".vReason");const form=board.querySelector(".vaultForm");if(inp&&form&&!form.dataset.editId)inp.value="";},80);}return;}
+const saveCode=t.closest(".vCodeSave");
+if(saveCode){const k=key8(saveCode);const code=k&&k.entry.querySelector(".vCode")?k.entry.querySelector(".vCode").value.trim():"";if(k&&code)setTimeout(async()=>{const v=entryData8(k.agent,k.site);if(v&&db8)try{await updateDoc(doc(db8,"creditBoard",v._id),{codeExpiresAt:Date.now()+300000,codeSavedAt:Date.now()});}catch(err){}},900);return;}
+const clearCode=t.closest(".vCodeClear");
+if(clearCode){const k=key8(clearCode);if(k)setTimeout(async()=>{const v=entryData8(k.agent,k.site);if(v&&db8)try{await updateDoc(doc(db8,"creditBoard",v._id),{codeExpiresAt:null});}catch(err){}},900);return;}
+},true);
+document.addEventListener("input",e=>{const inp=e.target.closest?e.target.closest(".vReason"):null;if(!inp)return;const board=inp.closest(".vaultBoard");if(board)try{sessionStorage.setItem("vaultReasonDraft-"+board.dataset.agent,inp.value);}catch(err){}},true);
+document.addEventListener("submit",e=>{const form=e.target.closest?e.target.closest(".vaultForm"):null;if(!form)return;const board=form.closest(".vaultBoard");const agent=board?board.dataset.agent:"";const site=form.querySelector(".vSite")?form.querySelector(".vSite").value.trim():"";const reason=form.querySelector(".vReason")?form.querySelector(".vReason").value.trim():"";
+[1200,2600,4500].forEach(ms=>setTimeout(async()=>{const v=entryData8(agent,site);if(v&&db8&&(v.reason||"")!==reason){try{await updateDoc(doc(db8,"creditBoard",v._id),{reason:reason});}catch(err){}}},ms));
+try{sessionStorage.removeItem("vaultReasonDraft-"+agent);}catch(err){}
+},true);
+function enhance8(){
+try{
+const nav=document.querySelector(".headLinks");
+if(nav&&!nav.querySelector(".syncBtn")){const b=document.createElement("button");b.type="button";b.className="syncBtn";b.textContent="🔄 Sync";b.title="Sync — latest data reload";b.onclick=()=>{alert("🔄 Sync hocche — latest data load hocche...");setTimeout(()=>location.reload(),350);};nav.appendChild(b);}
+document.querySelectorAll("h2").forEach(h=>{
+if(h.textContent.includes("Token Board")&&!h.parentNode.querySelector(".autoTokenLabel")){const s=document.createElement("span");s.className="autoTokenLabel";s.textContent="↻ Auto token update on — token change korlei save hobe, sobar screen-e live sync";h.after(s);}
+if(h.textContent.includes("Login Cards")&&!h.parentNode.querySelector(".nameMapNote")){const d=document.createElement("div");d.className="nameMapNote";d.textContent="👤 Name mapping: Sumon = mnafsarsumon · Nil = promosibd";h.after(d);}
+});
+document.querySelectorAll(".credit>div").forEach(card=>{if(!card.querySelector(".autoTokenMini")){const s=document.createElement("small");s.className="autoTokenMini";s.textContent="↻ Auto token update";card.appendChild(s);}});
+const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;
+while(node=walker.nextNode()){const p=node.parentNode;if(!p||/SCRIPT|STYLE|TEXTAREA/.test(p.nodeName))continue;let v=node.nodeValue;
+if(v.includes("promosi bd")&&!v.includes("Nil (promosibd)"))v=v.split("promosi bd").join("নীল · Nil (promosibd)");
+if(v.includes("mnafsarsumon")&&!v.includes("@")&&!v.includes("Sumon (mnafsarsumon)"))v=v.split("mnafsarsumon").join("সুমন · Sumon (mnafsarsumon)");
+if(v!==node.nodeValue)node.nodeValue=v;}
+document.querySelectorAll(".vaultForm").forEach(form=>{
+const board=form.closest(".vaultBoard");const agent=board?board.dataset.agent:"";
+if(!form.querySelector(".vReason")){const label=document.createElement("label");label.innerHTML='Reason<input class="vReason" placeholder="Login reason — e.g. channel login / 2FA verify">';const note=form.querySelector(".vNote");const noteLabel=note?note.closest("label"):null;if(noteLabel)noteLabel.after(label);else form.appendChild(label);}
+const inp=form.querySelector(".vReason");
+if(inp&&!inp.value&&form.classList.contains("open")){try{const d=sessionStorage.getItem("vaultReasonDraft-"+agent);if(d)inp.value=d;}catch(err){}}
+});
+document.querySelectorAll(".vaultEntry").forEach(entry=>{
+const board=entry.closest(".vaultBoard");if(!board)return;const agent=board.dataset.agent;const site=entry.querySelector("b")?entry.querySelector("b").textContent.trim():"";const v=entryData8(agent,site);
+const req=entry.querySelector(".vReq");if(req){req.classList.remove("vReq");req.classList.add("vReq2");req.onclick=null;}
+if(v&&v.reason&&!entry.querySelector(".vReasonText")){const s=document.createElement("span");s.className="vReasonText";s.textContent="📝 Reason: "+v.reason;const firstBtn=entry.querySelector("button");if(firstBtn)entry.insertBefore(s,firstBtn);else entry.appendChild(s);}
+const box=entry.querySelector(".codeBox:not(.unlockBox)");
+if(box&&v){
+let exp=box.querySelector(".vCodeExpiry");
+if(v.code){if(!exp){exp=document.createElement("span");exp.className="vCodeExpiry";box.appendChild(exp);}
+if(v.codeExpiresAt){const left=Math.max(0,Math.round((v.codeExpiresAt-Date.now())/1000));exp.textContent="⏳ Code auto-expire in "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0")+" (5 min)";}
+else exp.textContent="⏳ Code auto-expire: 5 min";}
+else if(exp)exp.remove();
+}
+});
+Object.values(vault8).forEach(v=>{
+if(!v.passwordCipher||!v.code||!db8)return;
+if(!v.codeExpiresAt){const g="set-"+v._id;if(!expireGuard[g]){expireGuard[g]=1;updateDoc(doc(db8,"creditBoard",v._id),{codeExpiresAt:Date.now()+300000,codeSavedAt:Date.now()}).catch(()=>{delete expireGuard[g];});}return;}
+if(v.codeExpiresAt<=Date.now()){const g="exp-"+v._id+"-"+v.codeExpiresAt;if(!expireGuard[g]){expireGuard[g]=1;updateDoc(doc(db8,"creditBoard",v._id),{code:"",codeExpiresAt:null}).then(()=>alert("⏳ 2FA code auto-expire hoyeche (5 min): "+v.agent+" · "+v.site)).catch(()=>{delete expireGuard[g];});}}
+});
+document.querySelectorAll("#chatBox .msg").forEach(msg=>{
+const text=msg.textContent||"";
+if(!(text.includes("poke করেছেন")||text.includes("👉 Poke")))return;
+msg.classList.add("pokeMsg");
+let ticks=msg.querySelector(".ticks");
+const seen=ticks?!!(ticks.classList.contains("seen")||ticks.textContent.includes("✓✓")):true;
+if(!ticks){ticks=document.createElement("span");ticks.className="ticks"+(seen?" seen":"");ticks.textContent=seen?" ✓✓":" ✓";const time=msg.querySelector("time");if(time)msg.insertBefore(ticks,time);else msg.appendChild(ticks);}
+ticks.style.color=seen?"#53bdeb":"#a8a29e";ticks.style.fontWeight="900";ticks.title=seen?"Seen — WhatsApp tick":"Sent — seen hole blue ✓✓ hobe";
+let star=msg.querySelector(".pokeStar");
+if(!star){star=document.createElement("span");star.className="pokeStar";star.textContent="⭐";const time=msg.querySelector("time");if(time)msg.insertBefore(star,time);else msg.appendChild(star);}
+star.style.color=seen?"#f59e0b":"#d6d3d1";star.style.filter=seen?"none":"grayscale(1) opacity(.55)";star.title=seen?"Poke seen ⭐":"Poke sent — seen hole star colour hobe";
+msg.classList.toggle("pokeSeenMsg",seen);
+});
+}catch(err){console.warn("enhance8",err);}
+}
+enhance8();setInterval(enhance8,700);
+</script>
