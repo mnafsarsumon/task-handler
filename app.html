@@ -76,7 +76,7 @@ progress{width:100%;height:14px;accent-color:var(--orange)}
 footer{text-align:center;color:var(--muted);padding:24px;font-size:.9rem}
 a{color:var(--dark);word-break:break-all}
 .chan{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.chan div{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fffaf5}
+.chan>div{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fffaf5} .chanRow{padding:8px 0;border-bottom:1px dashed var(--line)} .chanRow:last-child{border-bottom:0;padding-bottom:0} .chanGmail{display:block;color:var(--muted);font-size:.85rem;word-break:break-all} .chanCtl{display:flex;gap:6px;margin-top:4px} .chanCtl select{flex:0 0 108px;width:108px;padding:6px 8px;font-size:.85rem;border-radius:10px} .chanCtl input{flex:1;min-width:0;width:auto;padding:6px 8px;font-size:.85rem;border-radius:10px}
 </style>
 </head>
 <body>
@@ -184,10 +184,10 @@ a{color:var(--dark);word-break:break-all}
     <div class="card" id="ticketsCard"><h2>📋 Tickets</h2><div id="tickets">লোড হচ্ছে…</div></div>
 
     <div class="card" id="channels"><h2>📺 Channels · Agent-wise</h2>
-      <div class="chan">
-        <div><b>আকাশ · Akash</b><br>Muslima | মুসলিমা<br>Khamare | খামারে<br>Jibon Japon | জীবন যাপন<br>Rupshinger | রুপ সিঙ্গার</div>
-        <div><b>মনি · Moni</b><br>Kintu | কিন্তু<br>Tipponi | টিপ্পনি<br>Goppobazz | গপ্পবাজ</div>
-        <div><b>মুক্তা · Mukta</b><br>Kobiyal | কবিয়াল<br>Gatok | গাটক<br>BabuTV | বাবু টিভি</div>
+      <div class="chan" id="chanGrid">
+         
+         
+         
       </div></div>
   </div>
 </main>
@@ -207,7 +207,51 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let me = null, unsubs = [];
+let me = null
+, unsubs = [];
+const CHAN_OWNERS = [["Sumon","সুমন · Sumon"],["Nil","নীল · Nil"],["Akash","আকাশ · Akash"],["Moni","মনি · Moni"],["Mukta","মুক্তা · Mukta"],["Unassigned","🆕 Unassigned / New"]];
+const CHANNELS = [
+["muslima","Muslima | মুসলিমা","Akash","promosibd@gmail.com"],
+["khamare","Khamare | খামারে","Akash","khamarebd@gmail.com"],
+["jibon-japon","Jibon Japon | জীবন যাপন","Akash","jibonjapon.life@gmail.com"],
+["rupshinger","Rupshinger | রুপ সিঙ্গার","Akash","rupshinger@gmail.com"],
+["kintu","Kintu | কিন্তু","Moni","orghoafsarbd@gmail.com"],
+["tipponi","Tipponi | টিপ্পনি","Moni","mnafsarsumon@gmail.com"],
+["goppobazz","Goppobazz | গপ্পবাজ","Moni","eshikash@gmail.com"],
+["kobiyal","Kobiyal | কবিয়াল","Mukta","pranantochowdhuryakash@gmail.com"],
+["gatok","Gatok | গাটক","Mukta","gatokstudio@gmail.com"],
+["babutv","BabuTV | বাবু টিভি","Mukta","promosibd@gmail.com"],
+["gurugriho","Gurugriho @bggurugriho","Unassigned","promosibd@gmail.com"],
+["rosoi-ghor","Rosoi Ghor","Unassigned","promosibd@gmail.com"]
+];
+let chanState = {}, chanUnsub = null;
+function chanVal(c){ const o = chanState[c[0]] || {}; const owner = CHAN_OWNERS.some(x => x[0] === o.owner) ? o.owner : c[2]; return {owner: owner, gmail: o.gmail || c[3]}; }
+function renderChannels(){
+  const grid = $("chanGrid"); if(!grid) return;
+  grid.innerHTML = CHAN_OWNERS.map(function(pair){ const owner = pair[0], label = pair[1];
+    const rows = CHANNELS.filter(c => chanVal(c).owner === owner);
+    if(!rows.length) return "";
+    return "<div><b>" + esc(label) + "</b>" + rows.map(c => {
+      const v = chanVal(c);
+      const opts = CHAN_OWNERS.map(p => '<option value="' + p[0] + '"' + (p[0] === v.owner ? " selected" : "") + ">" + p[0] + "</option>").join("");
+      return '<div class="chanRow" data-channel="' + c[0] + '">' + esc(c[1]) + '<small class="chanGmail">✉ ' + esc(v.gmail) + "</small>" + '<div class="chanCtl"><select data-chan-owner="' + c[0] + '" title="Dedicated owner — change করলেই save">' + opts + "</select>" + '<input type="email" data-chan-gmail="' + c[0] + '" value="' + esc(v.gmail) + '" title="Gmail — change করে Enter / বাইরে click করলেই save" placeholder="Gmail"></div></div>';
+    }).join("") + "</div>";
+  }).join("");
+  grid.querySelectorAll("[data-chan-owner]").forEach(sel => { sel.onchange = () => saveChannel(sel.dataset.chanOwner, {owner: sel.value}); });
+  grid.querySelectorAll("[data-chan-gmail]").forEach(inp => { inp.onchange = () => { const g = inp.value.trim(); if(g) saveChannel(inp.dataset.chanGmail, {gmail: g}); else renderChannels(); }; });
+}
+async function saveChannel(id, patch){
+  const prev = chanState[id];
+  chanState[id] = Object.assign({}, chanState[id], patch);
+  renderChannels();
+  try { await setDoc(doc(db,"channelOwners",id), Object.assign({channel:id, updatedAt:serverTimestamp(), updatedBy: me ? (me.email || "") : ""}, patch), {merge:true}); }
+  catch(e){ if(prev) chanState[id] = prev; else delete chanState[id]; renderChannels(); alert("Channel save হয়নি: " + e.message); }
+}
+renderChannels();
+onAuthStateChanged(auth, user => {
+  if(user && !chanUnsub){ chanUnsub = onSnapshot(collection(db,"channelOwners"), snap => { chanState = {}; snap.forEach(d => { chanState[d.id] = d.data(); }); const a = document.activeElement; if(!(a && a.dataset && a.dataset.chanGmail)) renderChannels(); }, e => console.warn("channelOwners", e)); }
+  if(!user && chanUnsub){ chanUnsub(); chanUnsub = null; chanState = {}; renderChannels(); }
+});
 
 $("signInBtn").onclick = async () => {
   try { await signInWithPopup(auth, new GoogleAuthProvider()); }
