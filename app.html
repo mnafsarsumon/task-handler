@@ -737,5 +737,77 @@ enhance();setInterval(enhance,900);
 <script>
 setInterval(()=>{const g=document.getElementById("loginGrid");if(!g)return;[...g.children].forEach(c=>{if(c.textContent.includes("Akash")&&!c.textContent.includes("AI School")){const d=document.createElement("div");d.textContent="AI School";const s=document.createElement("div");s.textContent="✉ promosibd@gmail.com";const svc=c.querySelector(".svc");if(svc){c.insertBefore(d,svc);c.insertBefore(s,svc);}else{c.append(d,s);}}});},900);
 </script>
+<!-- Update 2026-12-14: Nil token, Kintu dedupe, Rosoi pending, channel stats, Khamare FB -->
+<style>
+.tokenNote{display:block;margin:6px 0;font-size:.92rem;line-height:1.55;background:rgba(255,255,255,.18);border-radius:10px;padding:8px 10px}
+.chanStats{margin-left:auto;display:grid;grid-template-columns:repeat(2,minmax(92px,1fr));gap:6px;flex:0 1 220px}
+.chanStats label{font-size:11px;font-weight:800;color:#9a3412;margin:0}
+.chanStats input{padding:6px 8px;font-size:13px;border-radius:8px}
+.chanFb{display:inline-block;font-weight:800;color:#1877f2!important}
+.pendingNote{display:inline-block;background:#ffedd5;border:1.5px solid #fb923c;color:#9a3412;font-weight:800;border-radius:999px;padding:4px 10px;font-size:12px}
+</style>
+<script type="module">
+import {getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,doc,setDoc,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+let db2=null,chanStatsData={},statsLoaded=false;
+function initStats(){
+  const apps=getApps();if(!apps.length){setTimeout(initStats,400);return;}
+  db2=getFirestore(apps[0]);
+  onAuthStateChanged(getAuth(apps[0]),user=>{if(!user)return;
+    onSnapshot(collection(db2,"channelOwners"),snap=>{chanStatsData={};snap.forEach(d=>{chanStatsData[d.id]=(d.data()||{}).stats||{};});statsLoaded=true;enhance2();});
+  });
+}
+initStats();
+const STAT_FIELDS=[["subscriber","Subscribers"],["follower","Followers"],["like","Likes"],["comment","Comments"]];
+function channelIdOf(row){return row.dataset.aiSchool?"ai-school":(row.dataset.channel||"");}
+async function saveStats(row){
+  const id=channelIdOf(row);if(!id||!db2)return;
+  const stats={};row.querySelectorAll("[data-stat]").forEach(i=>{stats[i.dataset.stat]=i.value.trim()||"—";});
+  chanStatsData[id]=stats;
+  try{await setDoc(doc(db2,"channelOwners",id),{stats:stats,statsUpdatedAt:serverTimestamp()},{merge:true});}catch(e){console.warn("stats save",e);alert("Stats save hoyni: "+e.message);}
+}
+function enhance2(){
+  try{
+    document.querySelectorAll(".agents .a-nil small").forEach(s=>{if(s.textContent.trim()==="Kintu")s.remove();});
+    const nilToken=document.querySelector(".credit .a-nil");
+    if(nilToken){
+      nilToken.querySelectorAll("small").forEach(s=>{if(s.textContent.includes("Weekly reset"))s.textContent="Free weekly: 32% used";});
+      if(!nilToken.querySelector(".tokenNote")){
+        const note=document.createElement("span");note.className="tokenNote";
+        note.innerHTML="Free weekly: <b>32% used</b><br>Reset: 20 Dec 11:21 PM +06<br>Additional: <b>665M left</b>";
+        const label=nilToken.querySelector("label");if(label)nilToken.insertBefore(note,label);else nilToken.appendChild(note);
+      }
+    }
+    document.querySelectorAll(".chanRow").forEach(row=>{
+      const id=channelIdOf(row);
+      if(!row.querySelector(".logoBadge")){
+        const name=(row.textContent.trim().charAt(0)||"?");
+        const badge=document.createElement("span");badge.className="logoBadge";badge.textContent=name;row.prepend(badge);
+      }
+      if(id==="rosoi-ghor"&&!row.querySelector(".pendingNote")){
+        const p=document.createElement("span");p.className="pendingNote";p.textContent="⏳ Unassigned — pending Sumon decision";row.appendChild(p);
+      }
+      if(id==="khamare"&&!row.querySelector(".chanFb")){
+        const a=document.createElement("a");a.className="chanFb";a.href="https://facebook.com/khamarebd";a.target="_blank";a.rel="noopener";a.textContent="facebook.com/khamarebd";row.appendChild(a);
+      }
+      let box=row.querySelector(".chanStats");
+      if(!box){
+        box=document.createElement("div");box.className="chanStats";
+        box.innerHTML=STAT_FIELDS.map(f=>'<label>'+f[1]+'<input data-stat="'+f[0]+'" value="—" inputmode="numeric" aria-label="'+f[1]+'"></label>').join("");
+        box.querySelectorAll("[data-stat]").forEach(inp=>{inp.onchange=()=>saveStats(row);inp.onfocus=()=>inp.select();});
+        row.appendChild(box);
+      }
+      if(statsLoaded&&chanStatsData[id]){
+        box.querySelectorAll("[data-stat]").forEach(inp=>{
+          const v=chanStatsData[id][inp.dataset.stat]||"—";
+          if(document.activeElement!==inp&&inp.value!==v)inp.value=v;
+        });
+      }
+    });
+  }catch(e){console.warn("enhance2",e);}
+}
+enhance2();setInterval(enhance2,900);
+</script>
 </body>
 </html>
