@@ -1137,3 +1137,7 @@ document.addEventListener("click",e=>{const btn=e.target.closest?e.target.closes
   box.querySelector(".uBtn").onclick=async()=>{try{const plain=await dec5(v.passwordCipher,box.querySelector(".uPass").value);const m=entry.querySelector(".vMask");m.textContent=plain;box.remove();setTimeout(()=>{m.textContent="••••••••";},10000);}catch(err){alert("Passphrase bhul — password decrypt hoyni.");}};}
  else box.classList.toggle("open");},true);
 </script>
+<script>
+window.__vaultToast=function(msg){let t=document.getElementById("vaultToast");if(!t){t=document.createElement("div");t.id="vaultToast";t.style.cssText="position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#431407;color:#fff;padding:12px 20px;border-radius:999px;font-weight:800;z-index:999;box-shadow:0 8px 30px rgba(0,0,0,.35);max-width:92vw;text-align:center";document.body.appendChild(t);}t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>{t.style.display="none";},6000);};
+const __origAlert=window.alert.bind(window);window.alert=function(msg){window.__vaultToast(String(msg));};
+</script>
