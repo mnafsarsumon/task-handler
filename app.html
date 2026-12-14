@@ -1095,3 +1095,12 @@ function renderVaultLists(force){
 }
 ensureBoards();setInterval(()=>{ensureBoards();renderVaultLists(false);},900);
 </script>
+<script>
+setInterval(()=>{document.querySelectorAll(".vaultBoard").forEach(board=>{const agent=board.dataset.agent;const form=board.querySelector(".vaultForm");if(!form||form.dataset.draftWired)return;form.dataset.draftWired="1";
+ const key="vaultDraft-"+agent;
+ const save=()=>{try{sessionStorage.setItem(key,JSON.stringify({open:form.classList.contains("open"),editId:form.dataset.editId||"",site:form.querySelector(".vSite").value,gmail:form.querySelector(".vGmail").value,id:form.querySelector(".vId").value,note:form.querySelector(".vNote").value}));}catch(e){}};
+ form.addEventListener("input",save);board.addEventListener("click",()=>setTimeout(save,50));
+ form.addEventListener("submit",()=>setTimeout(()=>{if(!form.classList.contains("open"))sessionStorage.removeItem(key);},1200));
+ try{const d=JSON.parse(sessionStorage.getItem(key)||"null");if(d){form.dataset.editId=d.editId||"";form.querySelector(".vSite").value=d.site||"";form.querySelector(".vGmail").value=d.gmail||"";form.querySelector(".vId").value=d.id||"";form.querySelector(".vNote").value=d.note||"";if(d.open)form.classList.add("open");}}catch(e){}
+});},700);
+</script>
