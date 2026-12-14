@@ -1316,3 +1316,35 @@ msg.classList.toggle("pokeSeenMsg",seen);
 }
 enhance8();setInterval(enhance8,700);
 </script>
+<!-- Fix: persist login reason on save, Nil online dot + dedicated email name mapping display -->
+<script type="module">
+import {getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,doc,updateDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+let db9=null,vault9={};
+function init9(){const a=getApps();if(!a.length){setTimeout(init9,400);return;}db9=getFirestore(a[0]);onAuthStateChanged(getAuth(a[0]),u=>{if(!u)return;onSnapshot(collection(db9,"creditBoard"),s=>{vault9={};s.forEach(d=>vault9[d.id]={...d.data(),_id:d.id});});});}
+init9();
+function captureReason(form){if(!form)return;const board=form.closest(".vaultBoard");const agent=board?board.dataset.agent:"";const site=form.querySelector(".vSite")?form.querySelector(".vSite").value.trim():"";const reason=form.querySelector(".vReason")?form.querySelector(".vReason").value.trim():"";if(agent&&site)try{sessionStorage.setItem("vaultPendingReason",JSON.stringify({agent:agent,site:site,reason:reason,at:Date.now()}));}catch(err){}}
+document.addEventListener("click",e=>{const btn=e.target.closest?e.target.closest(".vaultForm button[type=submit]"):null;if(btn)captureReason(btn.closest(".vaultForm"));},true);
+document.addEventListener("keydown",e=>{if(e.key!=="Enter")return;const form=e.target.closest?e.target.closest(".vaultForm"):null;if(form)captureReason(form);},true);
+function enhance9(){
+try{
+const raw=sessionStorage.getItem("vaultPendingReason");
+if(raw&&db9){const p=JSON.parse(raw);if(Date.now()-p.at>120000)sessionStorage.removeItem("vaultPendingReason");else{const v=Object.values(vault9).find(x=>x.agent===p.agent&&x.site===p.site&&x.passwordCipher);if(v){if((v.reason||"")!==p.reason)updateDoc(doc(db9,"creditBoard",v._id),{reason:p.reason}).then(()=>sessionStorage.removeItem("vaultPendingReason")).catch(()=>{});else sessionStorage.removeItem("vaultPendingReason");}}}
+}catch(err){}
+try{
+const presence=[...document.querySelectorAll("main div,main p,main span")].map(el=>el.textContent||"").find(t=>t.includes("Nil (promosibd)")&&t.length<80);
+const nilOnline=!!presence;
+document.querySelectorAll(".agents>div").forEach(card=>{
+const text=card.textContent||"";
+const walker=document.createTreeWalker(card,NodeFilter.SHOW_TEXT);let node;
+while(node=walker.nextNode()){let v=node.nodeValue;
+if(text.includes("নীল · Nil")&&nilOnline)v=v.split("⚪ নীল · Nil").join("🟢 নীল · Nil").split("⚪ Offline").join("🟢 Online");
+if(text.includes("Sumon · verdict"))v=v.split("✉ Dedicated email: promosibd@gmail.com").join("✉ Dedicated email: mnafsarsumon@gmail.com (Sumon = mnafsarsumon)");
+if(text.includes("নীল · Nil"))v=v.split("✉ Dedicated email: orghoafsarbd@gmail.com").join("✉ Dedicated email: promosibd@gmail.com (Nil = promosibd)");
+if(v!==node.nodeValue)node.nodeValue=v;}
+});
+}catch(err){}
+}
+enhance9();setInterval(enhance9,700);
+</script>
