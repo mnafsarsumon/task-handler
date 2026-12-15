@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>বন্ধু চ্যাট · Bondhu Chat — Product of PromoSiBD</title>
+<meta name="theme-color" content="#ea580c">
+<style>
+:root{--orange:#f97316;--dark:#ea580c;--light:#ffedd5;--ink:#431407;--muted:#7c4a2d;--bg:#fff7ed;--line:#fed7aa;--blue:#2563eb;--purple:#7c3aed;--green:#65a30d;--pink:#db2777}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Century Gothic",Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Hind Siliguri","Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+header{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;padding:10px 14px;box-shadow:0 4px 18px rgba(234,88,12,.35);z-index:5}
+.bar{max-width:900px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-weight:800;font-size:1.25rem;line-height:1.15}
+.brand small{display:block;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;opacity:.92}
+#userBox{font-size:.85rem;text-align:right}
+.btn{background:linear-gradient(135deg,var(--orange),var(--dark));color:#fff;border:0;padding:11px 20px;border-radius:999px;font-weight:700;cursor:pointer;font:inherit}
+.btn.ghost{background:#fff;color:var(--dark);padding:6px 14px;font-size:.85rem}
+#presence{max-width:900px;margin:6px auto 0;font-size:.85rem;opacity:.95}
+#tabs{max-width:900px;width:100%;margin:auto;padding:10px 12px 4px;display:flex;flex-wrap:wrap;gap:8px}
+.chatTab{border:2px solid var(--line);background:#fff;color:var(--dark);padding:8px 16px;border-radius:999px;font-weight:700;cursor:pointer;font:inherit;position:relative}
+.chatTab.active{background:linear-gradient(135deg,var(--orange),var(--dark));color:#fff;border-color:var(--dark)}
+.badge{background:#dc2626;color:#fff;border-radius:999px;font-size:.7rem;padding:1px 7px;margin-left:6px;vertical-align:2px}
+main{flex:1;max-width:900px;width:100%;margin:auto;padding:8px 12px;display:flex;flex-direction:column;min-height:0}
+#chatBox{flex:1;overflow-y:auto;border:1px solid var(--line);border-radius:16px;padding:12px;background:#fffaf5;display:flex;flex-direction:column;min-height:200px}
+.msg{margin-bottom:10px;max-width:85%;padding:9px 13px;border-radius:16px;background:#fff;border:1px solid var(--line);align-self:flex-start;word-break:break-word}
+.msg.me{margin-left:auto;background:var(--light);border-color:#fdba74;align-self:flex-end}
+.msg b{font-size:.85rem}
+.msg time{font-size:.72rem;color:var(--muted);display:block;margin-top:3px}
+.msg img.att{max-width:100%;border-radius:12px;margin-top:6px;display:block}
+.chatEmpty{color:var(--muted);text-align:center;padding:24px 8px}
+.star{font-weight:800;font-size:.78rem;letter-spacing:.02em}
+.star.dim{color:#c9b8a8;font-weight:600}
+.st-N{color:var(--blue)}.st-A{color:var(--purple)}.st-Mo{color:var(--green)}.st-Mu{color:var(--pink)}
+.chatTools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.mentionBtn,.toolBtn{border:1.5px solid var(--line);background:#fff;color:var(--dark);padding:6px 12px;border-radius:999px;font-weight:700;cursor:pointer;font:inherit;font-size:.9rem}
+.toolBtn{background:var(--light)}
+#attachChip{margin-top:6px;font-size:.9rem;color:var(--dark);font-weight:700}
+.chatRow{display:flex;gap:8px;margin:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.chatRow input{flex:1;padding:12px 14px;border:1.5px solid var(--line);border-radius:999px;font:inherit;background:#fff;min-width:0}
+#loginCard{max-width:480px;margin:8vh auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:40px 24px;text-align:center;box-shadow:0 10px 28px rgba(234,88,12,.12)}
+#loginCard p{color:var(--muted);margin:12px 0 20px}
+.roles{text-align:left;margin:0 auto 20px;max-width:340px;font-size:.92rem;line-height:1.9}
+#err{color:#b91c1c;font-weight:700;margin-top:12px;white-space:pre-wrap}
+.hidden{display:none!important}
+footer{text-align:center;color:var(--muted);padding:8px;font-size:.82rem}
+a{color:var(--dark);word-break:break-all}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand">💬 বন্ধু চ্যাট<small>Bondhu Chat · Product of PromoSiBD</small></div>
+  <div id="userBox"></div>
+</div><div id="presence"></div></header>
+
+<div id="loginCard">
+  <h2>স্বাগতম · Welcome</h2>
+  <p>Task Handler-এর group + solo chat, এখন আলাদা app-এ।<br>নিজের Gmail দিয়ে sign in করুন:</p>
+  <div class="roles">
+    🟠 সুমন — mnafsarsumon@gmail.com<br>
+    🔵 নীল — promosibd@gmail.com<br>
+    🟣 আকাশ — grihosto@gmail.com<br>
+    🟢 মনি — jibonjapon.life@gmail.com<br>
+    🌸 মুক্তা — bokabaksho.bangla@gmail.com
+  </div>
+  <button class="btn" id="signInBtn">Google দিয়ে Sign In</button>
+  <div id="err"></div>
+</div>
+
+<div id="appBox" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
+  <div id="tabs">
+    <button class="chatTab active" data-scope="group">👥 Group</button>
+    <button class="chatTab" data-scope="solo" data-to="সুমন">সুমন</button>
+    <button class="chatTab" data-scope="solo" data-to="নীল">নীল</button>
+    <button class="chatTab" data-scope="solo" data-to="আকাশ">আকাশ</button>
+    <button class="chatTab" data-scope="solo" data-to="মনি">মনি</button>
+    <button class="chatTab" data-scope="solo" data-to="মুক্তা">মুক্তা</button>
+  </div>
+  <main>
+    <div id="chatBox"></div>
+    <div class="chatTools">
+      <button class="mentionBtn" data-mention="all">@all</button>
+      <button class="mentionBtn" data-mention="সুমন">@সুমন</button>
+      <button class="mentionBtn" data-mention="নীল">@নীল</button>
+      <button class="mentionBtn" data-mention="আকাশ">@আকাশ</button>
+      <button class="mentionBtn" data-mention="মনি">@মনি</button>
+      <button class="mentionBtn" data-mention="মুক্তা">@মুক্তা</button>
+      <button class="toolBtn" id="attachBtn">📎 Attachment</button>
+      <input type="file" id="attachInput" class="hidden">
+      <button class="toolBtn" id="voiceBtn">🎤 Voice</button>
+    </div>
+    <div id="attachChip"></div>
+    <div class="chatRow"><input id="chatInput" placeholder="Message লিখুন…"><button class="btn" id="sendBtn">পাঠান</button></div>
+  </main>
+  <footer>বন্ধু চ্যাট — Task Handler-এর সঙ্গেই sync · Product of PromoSiBD</footer>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, doc, updateDoc, onSnapshot, query, orderBy, serverTimestamp, setDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// Same Firebase project + same "messages" collection as Task Handler,
+// so this chat and the Task Handler chat are one and the same conversation.
+const firebaseConfig = {"apiKey":"AIzaSyCXUAd-84SbqqyszFazqXFoOWuWZJaxaJ0","authDomain":"task-handler-cdd5f.firebaseapp.com","projectId":"task-handler-cdd5f","storageBucket":"task-handler-cdd5f.firebasestorage.app","messagingSenderId":"939822467986","appId":"1:939822467986:web:2e9fad187ed30394950f4b"};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let me = null, unsubs = [], heartbeatTimer = null;
+
+// Login roles (Sumon, 15 Dec 2026): Sumon = mnafsarsumon, Nil = promosibd,
+// Akash / Moni / Mukta each on their own Gmail.
+const EMAIL_NAME = {
+  "mnafsarsumon@gmail.com":"সুমন",
+  "promosibd@gmail.com":"নীল",
+  "grihosto@gmail.com":"আকাশ",
+  "jibonjapon.life@gmail.com":"মনি",
+  "bokabaksho.bangla@gmail.com":"মুক্তা"
+};
+const NAME_COLOR = {"সুমন":"#ea580c","নীল":"#2563eb","আকাশ":"#7c3aed","মনি":"#65a30d","মুক্তা":"#db2777"};
+const STARS = [["নীল","N","promosibd@gmail.com"],["আকাশ","A","grihosto@gmail.com"],["মনি","Mo","jibonjapon.life@gmail.com"],["মুক্তা","Mu","bokabaksho.bangla@gmail.com"]];
+function canon(name, email){
+  if(email && EMAIL_NAME[String(email).toLowerCase()]) return EMAIL_NAME[String(email).toLowerCase()];
+  const s = String(name || email || "").toLowerCase();
+  if(/akash|আকাশ|grihosto/.test(s)) return "আকাশ";
+  if(/moni|মনি|jibonjapon/.test(s)) return "মনি";
+  if(/mukta|মুক্তা|bokabaksho/.test(s)) return "মুক্তা";
+  if(/\bnil\b|নীল|promosi/.test(s)) return "নীল";
+  if(/sumon|সুমন|afsar/.test(s)) return "সুমন";
+  return String(name || email || "");
+}
+const myName = () => canon(me.displayName, me.email) || me.displayName || me.email;
+
+$("signInBtn").onclick = async () => {
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch(e){ $("err").textContent = "Sign in হয়নি: " + e.message; }
+};
+
+onAuthStateChanged(auth, user => {
+  unsubs.forEach(u => u()); unsubs = [];
+  if(heartbeatTimer){ clearInterval(heartbeatTimer); heartbeatTimer = null; }
+  me = user;
+  $("loginCard").classList.toggle("hidden", !!user);
+  $("appBox").classList.toggle("hidden", !user);
+  $("userBox").innerHTML = user
+    ? `<b>${esc(myName())}</b><br>${esc(user.email)} <button class="btn ghost" id="outBtn">Sign out</button>` : "";
+  $("presence").textContent = "";
+  if(!user) return;
+  $("outBtn").onclick = () => signOut(auth);
+  // Hide my own solo tab — solo chat is with the others.
+  document.querySelectorAll(".chatTab").forEach(t => {
+    if(t.dataset.scope === "solo") t.classList.toggle("hidden", t.dataset.to === myName());
+  });
+  heartbeat(); heartbeatTimer = setInterval(heartbeat, 30000);
+  watchChat(); watchPresence();
+});
+
+async function heartbeat(){
+  if(!me) return;
+  try{ await setDoc(doc(db,"presence",me.uid),
+    {name: myName(), email: me.email, lastSeen: serverTimestamp()}, {merge:true}); }catch(e){}
+}
+let lastPresence = "";
+function watchPresence(){
+  unsubs.push(onSnapshot(collection(db,"presence"), snap => {
+    const now = Date.now();
+    const seen = new Set();
+    snap.docs.map(d=>d.data())
+      .filter(p => p.lastSeen && now - p.lastSeen.toMillis() < 90000)
+      .forEach(p => seen.add(canon(p.name, p.email)));
+    const text = seen.size ? "🟢 Online: " + [...seen].join(", ") : "";
+    if(text !== lastPresence){ lastPresence = text; $("presence").textContent = text; } // no flicker
+  }));
+}
+
+let chatScope = "group", chatTo = "", allMsgs = [], lastRenderSig = "";
+document.querySelectorAll(".chatTab").forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll(".chatTab").forEach(x => x.classList.remove("active"));
+    tab.classList.add("active");
+    chatScope = tab.dataset.scope;
+    chatTo = tab.dataset.to || "";
+    $("chatInput").placeholder = chatScope === "solo" ? chatTo + "-কে message লিখুন…" : "Message লিখুন…";
+    lastRenderSig = "";
+    renderChat();
+  };
+});
+
+function inView(m, mine, scope, to){
+  if(scope === "group") return !m.scope || m.scope === "group";
+  if(m.scope !== "solo") return false;
+  const from = canon(m.from || m.name, m.email), dest = canon(m.to);
+  return (from === mine && dest === to) || (from === to && dest === mine);
+}
+function starsHtml(m){
+  const seenBy = Array.isArray(m.seenBy) ? m.seenBy.map(e=>String(e).toLowerCase()) : [];
+  return " " + STARS.map(([name, short, email]) => {
+    const seen = seenBy.includes(email);
+    return `<span class="star ${seen ? "st-"+short : "dim"}" title="${name} ${seen ? "seen" : "not seen yet"}">★${short}</span>`;
+  }).join(" ");
+}
+function renderChat(){
+  if(!me) return;
+  const mine = myName();
+  const list = allMsgs.filter(m => inView(m, mine, chatScope, chatTo)).slice(-200);
+  // Unread badges on tabs (only touch DOM when the count changes).
+  document.querySelectorAll(".chatTab").forEach(tab => {
+    const scope = tab.dataset.scope, to = tab.dataset.to || "";
+    const n = allMsgs.filter(m => m.email !== me.email && inView(m, mine, scope, to)
+      && !(Array.isArray(m.seenBy) && m.seenBy.includes(me.email))).length;
+    const label = tab.dataset.label || (tab.dataset.label = tab.textContent.trim());
+    const html = esc(label) + (n ? `<span class="badge">${n}</span>` : "");
+    if(tab.innerHTML !== html) tab.innerHTML = html;
+  });
+  // Skip re-render when nothing in this view actually changed — no flicker.
+  const sig = chatScope + "|" + chatTo + "|" + list.map(m =>
+    m._id + ":" + (Array.isArray(m.seenBy) ? m.seenBy.length : 0)).join(",");
+  if(sig === lastRenderSig) return;
+  lastRenderSig = sig;
+  const box = $("chatBox");
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  box.innerHTML = list.length ? list.map(m => {
+    const time = m.createdAt ? m.createdAt.toDate().toLocaleString("bn-BD") : "";
+    const from = canon(m.from || m.name, m.email);
+    let att = "";
+    if(m.attachment && m.attachment.data){
+      att = String(m.attachment.type||"").startsWith("image/")
+        ? `<img class="att" src="${m.attachment.data}" alt="${esc(m.attachment.name)}"><a href="${m.attachment.data}" download="${esc(m.attachment.name)}">⬇ ${esc(m.attachment.name)}</a>`
+        : `<br><a href="${m.attachment.data}" download="${esc(m.attachment.name)}">📎 ⬇ ${esc(m.attachment.name)}</a>`;
+    }
+    const stars = m.email === me.email ? starsHtml(m) : "";
+    return `<div class="msg ${m.email===me.email?"me":""}"><b style="color:${NAME_COLOR[from]||"#ea580c"}">${esc(from)}</b><br>${esc(m.text)}${att}<time>${esc(time)}${stars}</time></div>`;
+  }).join("") : `<div class="chatEmpty">${chatScope==="solo" ? esc(chatTo) + "-এর সঙ্গে এখনো solo message নেই। নিচে লিখে পাঠান।" : "এখনো group message নেই। নিচে লিখে পাঠান।"}</div>`;
+  if(nearBottom || !box.dataset.scrolled){ box.scrollTop = box.scrollHeight; box.dataset.scrolled = "1"; }
+  list.forEach(m => {
+    if(m._id && m.email !== me.email && !(Array.isArray(m.seenBy) && m.seenBy.includes(me.email))){
+      updateDoc(doc(db,"messages",m._id), {seenBy: arrayUnion(me.email)}).catch(()=>{});
+    }
+  });
+}
+function watchChat(){
+  const q = query(collection(db,"messages"), orderBy("createdAt","asc"));
+  unsubs.push(onSnapshot(q, snap => {
+    allMsgs = snap.docs.map(d => ({...d.data(), _id:d.id}));
+    renderChat();
+  }, e => { $("chatBox").innerHTML = "⚠️ " + esc(e.message); }));
+}
+
+let pendingAttachment = null;
+document.querySelectorAll(".mentionBtn").forEach(b => {
+  b.onclick = () => {
+    const inp = $("chatInput");
+    inp.value = (inp.value ? inp.value.replace(/\s*$/," ") : "") + "@" + b.dataset.mention + " ";
+    inp.focus();
+  };
+});
+$("attachBtn").onclick = () => $("attachInput").click();
+$("attachInput").onchange = () => {
+  const f = $("attachInput").files[0]; if(!f) return;
+  if(f.size >= 700*1024){
+    pendingAttachment = null; $("attachChip").textContent = "";
+    alert("⚠️ File বড় (" + Math.round(f.size/1024) + "KB) — 700KB-এর নিচের file দিন, বড় file Drive link করে পাঠান।");
+    $("attachInput").value = ""; return;
+  }
+  const r = new FileReader();
+  r.onload = () => {
+    pendingAttachment = {name:f.name, type:f.type, data:r.result};
+    $("attachChip").innerHTML = "📎 " + esc(f.name) + ' <button class="mentionBtn" id="attachRemove">✕ বাদ</button>';
+    $("attachRemove").onclick = () => { pendingAttachment = null; $("attachChip").textContent=""; $("attachInput").value=""; };
+  };
+  r.readAsDataURL(f);
+};
+$("voiceBtn").onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ alert("🎤 এই browser-এ voice input নেই — Chrome-এ খুলুন।"); return; }
+  const rec = new SR(); rec.lang = "bn-BD"; rec.interimResults = false;
+  $("voiceBtn").textContent = "🎤 শুনছি…";
+  rec.onresult = e => {
+    const said = e.results[0][0].transcript;
+    $("chatInput").value = ($("chatInput").value ? $("chatInput").value + " " : "") + said;
+    $("chatInput").focus();
+  };
+  rec.onerror = () => alert("🎤 Voice শোনা যায়নি — mic permission দিন, আবার চেষ্টা করুন।");
+  rec.onend = () => { $("voiceBtn").textContent = "🎤 Voice"; };
+  rec.start();
+};
+async function sendChat(){
+  const text = $("chatInput").value.trim();
+  if(!text && !pendingAttachment) return;
+  $("chatInput").value = "";
+  const attachment = pendingAttachment; pendingAttachment = null;
+  $("attachChip").textContent = ""; $("attachInput").value = "";
+  await addDoc(collection(db,"messages"), {
+    name: myName(), from: myName(), email: me.email, text,
+    scope: chatScope, to: chatScope === "solo" ? chatTo : "",
+    attachment: attachment || null, seenBy: [me.email],
+    createdAt: serverTimestamp()
+  });
+}
+$("sendBtn").onclick = sendChat;
+$("chatInput").addEventListener("keydown", e => { if(e.key==="Enter") sendChat(); });
+</script>
+</body>
+</html>
