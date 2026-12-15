@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>বন্ধু চ্যাট · Bondhu Chat — Product of PromoSiBD</title>
-<meta name="theme-color" content="#ea580c">
+<title>Chatter — Product of PromoSiBD</title>
+<meta name="theme-color" content="#0284c7">
 <style>
-:root{--orange:#f97316;--dark:#ea580c;--light:#ffedd5;--ink:#431407;--muted:#7c4a2d;--bg:#fff7ed;--line:#fed7aa;--blue:#2563eb;--purple:#7c3aed;--green:#65a30d;--pink:#db2777}
+:root{--orange:#38bdf8;--dark:#0284c7;--light:#e0f2fe;--ink:#0c2d3f;--muted:#3d6b82;--bg:#f0f9ff;--line:#bae6fd;--blue:#2563eb;--purple:#7c3aed;--green:#65a30d;--pink:#db2777}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{font-family:"Century Gothic",Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Hind Siliguri","Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
-header{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;padding:10px 14px;box-shadow:0 4px 18px rgba(234,88,12,.35);z-index:5}
+header{background:linear-gradient(135deg,#38bdf8,#0284c7);color:#fff;padding:10px 14px;box-shadow:0 4px 18px rgba(2,132,199,.35);z-index:5}
 .bar{max-width:900px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .brand{font-weight:800;font-size:1.25rem;line-height:1.15}
 .brand small{display:block;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;opacity:.92}
@@ -23,15 +23,15 @@ header{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;padding:10p
 .chatTab.active{background:linear-gradient(135deg,var(--orange),var(--dark));color:#fff;border-color:var(--dark)}
 .badge{background:#dc2626;color:#fff;border-radius:999px;font-size:.7rem;padding:1px 7px;margin-left:6px;vertical-align:2px}
 main{flex:1;max-width:900px;width:100%;margin:auto;padding:8px 12px;display:flex;flex-direction:column;min-height:0}
-#chatBox{flex:1;overflow-y:auto;border:1px solid var(--line);border-radius:16px;padding:12px;background:#fffaf5;display:flex;flex-direction:column;min-height:200px}
+#chatBox{flex:1;overflow-y:auto;border:1px solid var(--line);border-radius:16px;padding:12px;background:#f8fcff;display:flex;flex-direction:column;min-height:200px}
 .msg{margin-bottom:10px;max-width:85%;padding:9px 13px;border-radius:16px;background:#fff;border:1px solid var(--line);align-self:flex-start;word-break:break-word}
-.msg.me{margin-left:auto;background:var(--light);border-color:#fdba74;align-self:flex-end}
+.msg.me{margin-left:auto;background:var(--light);border-color:#7dd3fc;align-self:flex-end}
 .msg b{font-size:.85rem}
 .msg time{font-size:.72rem;color:var(--muted);display:block;margin-top:3px}
 .msg img.att{max-width:100%;border-radius:12px;margin-top:6px;display:block}
 .chatEmpty{color:var(--muted);text-align:center;padding:24px 8px}
 .star{font-weight:800;font-size:.78rem;letter-spacing:.02em}
-.star.dim{color:#c9b8a8;font-weight:600}
+.star.dim{color:#a8c5d4;font-weight:600}
 .st-N{color:var(--blue)}.st-A{color:var(--purple)}.st-Mo{color:var(--green)}.st-Mu{color:var(--pink)}
 .chatTools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
 .mentionBtn,.toolBtn{border:1.5px solid var(--line);background:#fff;color:var(--dark);padding:6px 12px;border-radius:999px;font-weight:700;cursor:pointer;font:inherit;font-size:.9rem}
@@ -39,7 +39,7 @@ main{flex:1;max-width:900px;width:100%;margin:auto;padding:8px 12px;display:flex
 #attachChip{margin-top:6px;font-size:.9rem;color:var(--dark);font-weight:700}
 .chatRow{display:flex;gap:8px;margin:10px 0 calc(10px + env(safe-area-inset-bottom))}
 .chatRow input{flex:1;padding:12px 14px;border:1.5px solid var(--line);border-radius:999px;font:inherit;background:#fff;min-width:0}
-#loginCard{max-width:480px;margin:8vh auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:40px 24px;text-align:center;box-shadow:0 10px 28px rgba(234,88,12,.12)}
+#loginCard{max-width:480px;margin:8vh auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:40px 24px;text-align:center;box-shadow:0 10px 28px rgba(2,132,199,.12)}
 #loginCard p{color:var(--muted);margin:12px 0 20px}
 .roles{text-align:left;margin:0 auto 20px;max-width:340px;font-size:.92rem;line-height:1.9}
 #err{color:#b91c1c;font-weight:700;margin-top:12px;white-space:pre-wrap}
@@ -50,7 +50,7 @@ a{color:var(--dark);word-break:break-all}
 </head>
 <body>
 <header><div class="bar">
-  <div class="brand">💬 বন্ধু চ্যাট<small>Bondhu Chat · Product of PromoSiBD</small></div>
+  <div class="brand">💬 Chatter<small>Product of PromoSiBD</small></div>
   <div id="userBox"></div>
 </div><div id="presence"></div></header>
 
@@ -93,7 +93,7 @@ a{color:var(--dark);word-break:break-all}
     <div id="attachChip"></div>
     <div class="chatRow"><input id="chatInput" placeholder="Message লিখুন…"><button class="btn" id="sendBtn">পাঠান</button></div>
   </main>
-  <footer>বন্ধু চ্যাট — Task Handler-এর সঙ্গেই sync · Product of PromoSiBD</footer>
+  <footer>Chatter — Task Handler-এর সঙ্গেই sync · Product of PromoSiBD</footer>
 </div>
 
 <script type="module">
@@ -120,7 +120,7 @@ const EMAIL_NAME = {
   "jibonjapon.life@gmail.com":"মনি",
   "bokabaksho.bangla@gmail.com":"মুক্তা"
 };
-const NAME_COLOR = {"সুমন":"#ea580c","নীল":"#2563eb","আকাশ":"#7c3aed","মনি":"#65a30d","মুক্তা":"#db2777"};
+const NAME_COLOR = {"সুমন":"#0284c7","নীল":"#2563eb","আকাশ":"#7c3aed","মনি":"#65a30d","মুক্তা":"#db2777"};
 const STARS = [["নীল","N","promosibd@gmail.com"],["আকাশ","A","grihosto@gmail.com"],["মনি","Mo","jibonjapon.life@gmail.com"],["মুক্তা","Mu","bokabaksho.bangla@gmail.com"]];
 function canon(name, email){
   if(email && EMAIL_NAME[String(email).toLowerCase()]) return EMAIL_NAME[String(email).toLowerCase()];
@@ -232,7 +232,7 @@ function renderChat(){
         : `<br><a href="${m.attachment.data}" download="${esc(m.attachment.name)}">📎 ⬇ ${esc(m.attachment.name)}</a>`;
     }
     const stars = m.email === me.email ? starsHtml(m) : "";
-    return `<div class="msg ${m.email===me.email?"me":""}"><b style="color:${NAME_COLOR[from]||"#ea580c"}">${esc(from)}</b><br>${esc(m.text)}${att}<time>${esc(time)}${stars}</time></div>`;
+    return `<div class="msg ${m.email===me.email?"me":""}"><b style="color:${NAME_COLOR[from]||"#0284c7"}">${esc(from)}</b><br>${esc(m.text)}${att}<time>${esc(time)}${stars}</time></div>`;
   }).join("") : `<div class="chatEmpty">${chatScope==="solo" ? esc(chatTo) + "-এর সঙ্গে এখনো solo message নেই। নিচে লিখে পাঠান।" : "এখনো group message নেই। নিচে লিখে পাঠান।"}</div>`;
   if(nearBottom || !box.dataset.scrolled){ box.scrollTop = box.scrollHeight; box.dataset.scrolled = "1"; }
   list.forEach(m => {
