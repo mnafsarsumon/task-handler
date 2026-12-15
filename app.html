@@ -1459,3 +1459,13 @@ enhance9();setInterval(enhance9,700);
 })();
 </script>
 <!-- /Agent Status flicker fix -->
+<!-- Fixed Rule Notice -->
+<style id="fixedRuleNoticeCss">
+#fixedRuleNotice{position:sticky;top:0;z-index:9999;margin:10px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#d32f2f,#f57c00);color:#fff;font-family:'Century Gothic','Hind Siliguri','Noto Sans Bengali',sans-serif;box-shadow:0 4px 16px rgba(211,47,47,.45);border:2px solid #fff3}
+#fixedRuleNotice .fr-title{font-size:19px;font-weight:800}
+#fixedRuleNotice .fr-body{font-size:15px;line-height:1.55;margin-top:4px}
+#fixedRuleNotice .fr-pin{display:inline-block;background:#fff;color:#d32f2f;font-weight:800;font-size:11px;padding:2px 9px;border-radius:999px;margin-bottom:6px}
+</style>
+<script>
+(function(){if(window.__fixedRuleNotice)return;window.__fixedRuleNotice=true;function show(){if(document.getElementById('fixedRuleNotice'))return;var d=document.createElement('div');d.id='fixedRuleNotice';d.setAttribute('role','alert');d.innerHTML='<span class="fr-pin">📌 FIXED RULE · স্থায়ী নিয়ম · সবার জন্য</span><div class="fr-title">🚫 Muse token save — Muse দিয়ে কাজ না!</div><div class="fr-body">Muse দিয়ে কিছু করবে না, token বাঁচাতে হবে। Muse ছাড়া সব tool ব্যবহার করবে — free tool আগে, অন্য tool পরে, Muse শুধু একান্ত দরকারে।<br>Do NOT use Muse for work — save Muse tokens. Use every other tool first; Muse only when absolutely necessary. — Sumon, 15 Dec 2026</div>';var board=document.querySelector('#noticeBoard,#notice,#notices,.notice-board');if(board&&board.firstChild)board.insertBefore(d,board.firstChild);else if(board)board.appendChild(d);else document.body.insertBefore(d,document.body.firstChild);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show);else show();new MutationObserver(function(){if(!document.getElementById('fixedRuleNotice'))show();}).observe(document.documentElement,{childList:true,subtree:true});})();
+</script>
