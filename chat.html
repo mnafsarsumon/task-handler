@@ -17,7 +17,19 @@ header{background:linear-gradient(135deg,#38bdf8,#0284c7);color:#fff;padding:10p
 #userBox{font-size:.85rem;text-align:right}
 .btn{background:linear-gradient(135deg,var(--orange),var(--dark));color:#fff;border:0;padding:11px 20px;border-radius:999px;font-weight:700;cursor:pointer;font:inherit}
 .btn.ghost{background:#fff;color:var(--dark);padding:6px 14px;font-size:.85rem}
-#presence{max-width:900px;margin:6px auto 0;font-size:.85rem;opacity:.95}
+#agentStatus{max-width:900px;width:100%;margin:auto;padding:10px 12px 0;display:flex;gap:8px;overflow-x:auto}
+.person{flex:1;min-width:64px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px 4px 6px;text-align:center}
+.avatar{position:relative;width:44px;height:44px;margin:auto;border-radius:50%;color:#fff;font-weight:800;font-size:1.05rem;display:flex;align-items:center;justify-content:center}
+.avatar .dot{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;border:2px solid #fff;background:#b6c6cf}
+.person.online .dot{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.22)}
+.person.offline .avatar{opacity:.38;filter:grayscale(.75)}
+.person .pname{font-weight:700;font-size:.86rem;margin-top:5px;line-height:1.15}
+.person .pstate{font-size:.7rem;color:var(--muted);line-height:1.2}
+.person.online .pstate{color:#15803d;font-weight:700}
+.person.offline .pname,.person.offline .pstate{opacity:.55}
+.introLogo{font-size:3.4rem;line-height:1}
+.introName{font-size:2rem;font-weight:800;color:var(--dark);line-height:1.15;margin-top:6px}
+.introProduct{font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:2px 0 22px}
 #tabs{max-width:900px;width:100%;margin:auto;padding:10px 12px 4px;display:flex;flex-wrap:wrap;gap:8px}
 .chatTab{border:2px solid var(--line);background:#fff;color:var(--dark);padding:8px 16px;border-radius:999px;font-weight:700;cursor:pointer;font:inherit;position:relative}
 .chatTab.active{background:linear-gradient(135deg,var(--orange),var(--dark));color:#fff;border-color:var(--dark)}
@@ -52,9 +64,12 @@ a{color:var(--dark);word-break:break-all}
 <header><div class="bar">
   <div class="brand">💬 Chatter<small>Product of PromoSiBD</small></div>
   <div id="userBox"></div>
-</div><div id="presence"></div></header>
+</div></header>
 
 <div id="loginCard">
+  <div class="introLogo">💬</div>
+  <div class="introName">Chatter</div>
+  <div class="introProduct">Product of PromoSiBD</div>
   <h2>স্বাগতম · Welcome</h2>
   <p>Task Handler-এর group + solo chat, এখন আলাদা app-এ।<br>নিজের Gmail দিয়ে sign in করুন:</p>
   <div class="roles">
@@ -69,6 +84,7 @@ a{color:var(--dark);word-break:break-all}
 </div>
 
 <div id="appBox" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
+  <div id="agentStatus" aria-label="Agent status"></div>
   <div id="tabs">
     <button class="chatTab active" data-scope="group">👥 Group</button>
     <button class="chatTab" data-scope="solo" data-to="সুমন">সুমন</button>
@@ -109,7 +125,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let me = null, unsubs = [], heartbeatTimer = null;
+let me = null, unsubs = [], heartbeatTimer = null, presenceTimer = null, presenceDocs = [], lastPresence = "";
 
 // Login roles (Sumon, 15 Dec 2026): Sumon = mnafsarsumon, Nil = promosibd,
 // Akash / Moni / Mukta each on their own Gmail.
@@ -121,6 +137,7 @@ const EMAIL_NAME = {
   "bokabaksho.bangla@gmail.com":"মুক্তা"
 };
 const NAME_COLOR = {"সুমন":"#0284c7","নীল":"#2563eb","আকাশ":"#7c3aed","মনি":"#65a30d","মুক্তা":"#db2777"};
+const PEOPLE = [["সুমন","স"],["নীল","ন"],["আকাশ","আ"],["মনি","ম"],["মুক্তা","মু"]];
 const STARS = [["নীল","N","promosibd@gmail.com"],["আকাশ","A","grihosto@gmail.com"],["মনি","Mo","jibonjapon.life@gmail.com"],["মুক্তা","Mu","bokabaksho.bangla@gmail.com"]];
 function canon(name, email){
   if(email && EMAIL_NAME[String(email).toLowerCase()]) return EMAIL_NAME[String(email).toLowerCase()];
@@ -142,12 +159,14 @@ $("signInBtn").onclick = async () => {
 onAuthStateChanged(auth, user => {
   unsubs.forEach(u => u()); unsubs = [];
   if(heartbeatTimer){ clearInterval(heartbeatTimer); heartbeatTimer = null; }
+  if(presenceTimer){ clearInterval(presenceTimer); presenceTimer = null; }
+  presenceDocs = []; lastPresence = "";
   me = user;
   $("loginCard").classList.toggle("hidden", !!user);
   $("appBox").classList.toggle("hidden", !user);
   $("userBox").innerHTML = user
     ? `<b>${esc(myName())}</b><br>${esc(user.email)} <button class="btn ghost" id="outBtn">Sign out</button>` : "";
-  $("presence").textContent = "";
+  renderPresence();
   if(!user) return;
   $("outBtn").onclick = () => signOut(auth);
   // Hide my own solo tab — solo chat is with the others.
@@ -155,6 +174,7 @@ onAuthStateChanged(auth, user => {
     if(t.dataset.scope === "solo") t.classList.toggle("hidden", t.dataset.to === myName());
   });
   heartbeat(); heartbeatTimer = setInterval(heartbeat, 30000);
+  presenceTimer = setInterval(renderPresence, 30000); // offline dot appears even with no new snapshot
   watchChat(); watchPresence();
 });
 
@@ -163,16 +183,25 @@ async function heartbeat(){
   try{ await setDoc(doc(db,"presence",me.uid),
     {name: myName(), email: me.email, lastSeen: serverTimestamp()}, {merge:true}); }catch(e){}
 }
-let lastPresence = "";
+function renderPresence(){
+  const now = Date.now();
+  const seen = new Set();
+  presenceDocs
+    .filter(p => p.lastSeen && now - p.lastSeen.toMillis() < 90000)
+    .forEach(p => seen.add(canon(p.name, p.email)));
+  // WhatsApp/Messenger style, above the chat: green dot = online, dim = offline.
+  const html = PEOPLE.map(([name, initial]) => {
+    const online = seen.has(name);
+    return `<div class="person ${online ? "online" : "offline"}" title="${name} ${online ? "online" : "offline"}">`
+      + `<div class="avatar" style="background:${NAME_COLOR[name]}">${initial}<span class="dot"></span></div>`
+      + `<div class="pname">${name}</div><div class="pstate">${online ? "অনলাইন" : "অফলাইন"}</div></div>`;
+  }).join("");
+  if(html !== lastPresence){ lastPresence = html; $("agentStatus").innerHTML = html; } // no flicker
+}
 function watchPresence(){
   unsubs.push(onSnapshot(collection(db,"presence"), snap => {
-    const now = Date.now();
-    const seen = new Set();
-    snap.docs.map(d=>d.data())
-      .filter(p => p.lastSeen && now - p.lastSeen.toMillis() < 90000)
-      .forEach(p => seen.add(canon(p.name, p.email)));
-    const text = seen.size ? "🟢 Online: " + [...seen].join(", ") : "";
-    if(text !== lastPresence){ lastPresence = text; $("presence").textContent = text; } // no flicker
+    presenceDocs = snap.docs.map(d=>d.data());
+    renderPresence();
   }));
 }
 
