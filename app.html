@@ -1387,3 +1387,75 @@ enhance9();setInterval(enhance9,700);
   setInterval(render,3000);
 })();
 </script>
+<!-- Agent Status flicker fix · append before </body> in task-handler app.html · 15 Dec 2026 -->
+<style id="agentStatusFlickerFixCss">
+#agentStatus,#agentStatus *{animation:none!important;transition:none!important;transform:none!important}
+#agentStatus{contain:layout paint;overflow-anchor:none}
+#agentStatus .agent,#agentStatus .credit>div{contain:layout paint;min-height:64px}
+#presence{min-height:1.4em}
+</style>
+<script>
+(function(){
+  if(window.__agentStatusFlickerFix) return; window.__agentStatusFlickerFix=true;
+  function sig(html){
+    return String(html||'')
+      .replace(/\s+/g,' ')
+      .replace(/updated?\s*[:\-]?\s*[^<]{0,40}(am|pm|ago)/gi,'')
+      .replace(/\s+</g,'<').replace(/>\s+/g,'>')
+      .trim();
+  }
+  function inAgentStatus(el){
+    return el && el.nodeType===1 && (el.id==='agentStatus' || (el.closest && el.closest('#agentStatus')));
+  }
+  try{
+    var desc=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
+    if(desc && desc.set && desc.get){
+      Object.defineProperty(Element.prototype,'innerHTML',{
+        configurable:true, enumerable:desc.enumerable, get:desc.get,
+        set:function(v){
+          if(inAgentStatus(this)){
+            var s=sig(v);
+            if(this.__asSig===s) return;
+            var y=window.scrollY;
+            desc.set.call(this,v);
+            this.__asSig=s;
+            if(Math.abs(window.scrollY-y)>2) window.scrollTo(0,y);
+            return;
+          }
+          desc.set.call(this,v);
+        }
+      });
+    }
+  }catch(e){}
+  try{
+    var td=Object.getOwnPropertyDescriptor(Node.prototype,'textContent');
+    if(td && td.set && td.get){
+      Object.defineProperty(Node.prototype,'textContent',{
+        configurable:true, enumerable:td.enumerable, get:td.get,
+        set:function(v){
+          if(this && this.id==='presence' && td.get.call(this)===String(v)) return;
+          td.set.call(this,v);
+        }
+      });
+    }
+  }catch(e){}
+  var lockTimer=null;
+  function lockHeights(){
+    var sec=document.getElementById('agentStatus'); if(!sec) return;
+    sec.querySelectorAll('.agent,.credit>div').forEach(function(c){
+      var h=c.getBoundingClientRect().height;
+      if(h>0 && (!c.__asH || Math.abs(h-c.__asH)>24)){ c.style.minHeight=Math.ceil(h)+'px'; c.__asH=h; }
+    });
+  }
+  var mo=new MutationObserver(function(){
+    clearTimeout(lockTimer); lockTimer=setTimeout(lockHeights,600);
+  });
+  function start(){
+    var sec=document.getElementById('agentStatus');
+    if(sec){ mo.observe(sec,{childList:true,subtree:true}); lockHeights(); }
+    else setTimeout(start,1000);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
+})();
+</script>
+<!-- /Agent Status flicker fix -->
