@@ -1,0 +1,41 @@
+name: Fix Moni login email
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fix Moni email in app.html
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          app = pathlib.Path("app.html")
+          s = app.read_text(encoding="utf-8")
+          repls = [
+              ('["Moni","Mo","#65a30d",["jibonjapon.life@gmail.com","moni"]]', '["Moni","Mo","#65a30d",["eshikash@gmail.com","moni"]]'),
+              ('"মনি · Moni","a-moni","","jibonjapon.life@gmail.com"', '"মনি · Moni","a-moni","","eshikash@gmail.com"'),
+              ('"jibonjapon.life@gmail.com":"মনি"', '"eshikash@gmail.com":"মনি"'),
+              ('Moni:{cls:"a-moni",email:"jibonjapon.life@gmail.com",holder:"Moni"}', 'Moni:{cls:"a-moni",email:"eshikash@gmail.com",holder:"Moni"}'),
+          ]
+          for a, b in repls:
+              n = s.count(a)
+              print("count", n, a)
+              assert n == 1, a
+              s = s.replace(a, b)
+          print("remaining jibonjapon.life@gmail.com", s.count("jibonjapon.life@gmail.com"))
+          assert s.count("jibonjapon.life@gmail.com") == 3
+          app.write_text(s, encoding="utf-8")
+          print("done")
+          PY
+      - name: Commit fix and remove temp workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/fix-moni-email.yml
+          git add app.html
+          git diff --cached --stat
+          git commit -m "Fix Moni login email to eshikash@gmail.com"
+          git push
