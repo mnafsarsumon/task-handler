@@ -779,7 +779,7 @@ function enhance2(){
         const label=nilToken.querySelector("label");if(label)nilToken.insertBefore(note,label);else nilToken.appendChild(note);
       }
     }
-    const muktaToken=document.querySelector(".credit .a-mukta");if(muktaToken){muktaToken.querySelectorAll("small").forEach(s=>{if(s.textContent.includes("Kobiyal")||s.textContent.includes("Gatok")||s.textContent.includes("BabuTV"))s.textContent="Free weekly: 74% used";});if(!muktaToken.querySelector(".tokenNote")){const muktaNote=document.createElement("span");muktaNote.className="tokenNote";muktaNote.innerHTML="Reset: 19 Dec 3:10 PM +06<br>Additional: <b>1B left</b>";const muktaLabel=muktaToken.querySelector("label");if(muktaLabel)muktaToken.insertBefore(muktaNote,muktaLabel);else muktaToken.appendChild(muktaNote);}}document.querySelectorAll(".chanRow").forEach(row=>{
+    const muktaToken=document.querySelector(".credit .a-mukta");if(muktaToken){muktaToken.querySelectorAll("small").forEach(s=>{if(s.textContent.includes("Kobiyal")||s.textContent.includes("Gatok")||s.textContent.includes("BabuTV"))s.textContent="Free weekly: 76% used";});if(!muktaToken.querySelector(".tokenNote")){const muktaNote=document.createElement("span");muktaNote.className="tokenNote";muktaNote.innerHTML="Reset: 19 Dec 3:10 PM +06<br>Additional: <b>1B left</b>";const muktaLabel=muktaToken.querySelector("label");if(muktaLabel)muktaToken.insertBefore(muktaNote,muktaLabel);else muktaToken.appendChild(muktaNote);}}document.querySelectorAll(".chanRow").forEach(row=>{
       const id=channelIdOf(row);
       if(!row.querySelector(".logoBadge")){
         const name=(row.textContent.trim().charAt(0)||"?");
