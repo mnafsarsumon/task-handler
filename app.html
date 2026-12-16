@@ -881,7 +881,7 @@ function enhanceAgents(){
   const pills=chans.length?chans.map(c=>'<span class="handlerPill">'+esc3(c[1])+'</span>').join(""):"—";
   const gmails=chans.map(c=>esc3((owners3[c[0]]&&owners3[c[0]].gmail)||c[3])).join(", ")||"—";
   let tokenLine;
-  if(name==="Nil")tokenLine="Token weekly: <b>32% used</b> · Refresh: 20 Dec 11:21 PM +06 · Additional 665M left (<b>66.5% of 1B</b>)";else if(name==="Mukta")tokenLine="Token weekly: <b>74% used</b> · Refresh: 19 Dec 3:10 PM +06 · Additional 1B left (<b>100% of 1B</b>)";
+  if(name==="Nil")tokenLine="Token weekly: <b>32% used</b> · Refresh: 20 Dec 11:21 PM +06 · Additional 665M left (<b>66.5% of 1B</b>)";else if(name==="Mukta")tokenLine="Token weekly: <b>76% used</b> · Refresh: 19 Dec 3:10 PM +06 · Additional 1B left (<b>100% of 1B</b>)";
   else if(name==="Sumon")tokenLine="Token weekly: —% · Refresh: — · Master / verdict (1B pool)";
   else{const raw=credit3[name]&&(credit3[name].credit!=null?credit3[name].credit:credit3[name].token);const num=Number(raw);const bal=isNaN(num)?"—":num;const pct=isNaN(num)?"—":(num/10000000).toFixed(2);tokenLine="Token weekly: —% · Refresh: — · Balance: <b>"+bal+"</b> ("+pct+"% of 1B)";}
   const html='<span class="statePill st-'+state+'">'+state+'</span> '+(online?"🟢 Online":"⚪ Offline")+
