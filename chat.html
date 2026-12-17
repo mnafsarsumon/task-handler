@@ -22,7 +22,11 @@ header{flex:none;background:linear-gradient(135deg,#38bdf8,#0284c7);color:#fff;p
 .btn{background:linear-gradient(135deg,var(--orange),var(--dark));color:#fff;border:0;padding:11px 20px;border-radius:999px;font-weight:700;cursor:pointer;font:inherit}
 .btn.ghost{background:#fff;color:var(--dark);padding:6px 14px;font-size:.85rem}
 #agentStatus{flex:none;max-width:900px;width:100%;margin:0 auto;padding:10px 12px 0;display:flex;gap:8px;overflow-x:auto}
-.person{flex:1;min-width:64px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px 4px 6px;text-align:center}
+.person{flex:1;min-width:64px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px 4px 6px;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.person:active{transform:scale(.96);border-color:var(--dark)}
+#pokeToast{position:fixed;left:50%;bottom:calc(52px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#0c2d3f;color:#fff;padding:11px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:92vw;text-align:center}
+#pokeToast.show{opacity:1;transform:translateX(-50%)}
+#pokeAlert{flex:none;max-width:900px;width:calc(100% - 24px);margin:10px auto 0;background:#fef3c7;border:2px solid #f59e0b;color:#92400e;border-radius:16px;padding:12px 16px;font-weight:800;text-align:center}
 .avatar{position:relative;width:44px;height:44px;margin:auto;border-radius:50%;color:#fff;font-weight:800;font-size:1.05rem;display:flex;align-items:center;justify-content:center}
 .avatar .dot{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;border:2px solid #fff;background:#b6c6cf}
 .person.online .dot{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.22)}
@@ -91,6 +95,7 @@ a{color:var(--dark);word-break:break-all}
 </div>
 
 <div id="appBox" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
+  <div id="pokeAlert" class="hidden"></div>
   <div id="agentStatus" aria-label="Agent status"></div>
   <div id="tabs">
     <button class="chatTab active" data-scope="group">👥 Group</button>
@@ -118,6 +123,7 @@ a{color:var(--dark);word-break:break-all}
   </main>
 </div>
 
+<div id="pokeToast"></div>
 <footer>Chatter — Task Handler-এর সঙ্গেই sync · Product of PromoSiBD</footer>
 
 <script type="module">
@@ -147,6 +153,62 @@ const EMAIL_NAME = {
 const NAME_COLOR = {"সুমন":"#0284c7","নীল":"#2563eb","আকাশ":"#7c3aed","মনি":"#65a30d","মুক্তা":"#db2777"};
 const PEOPLE = [["সুমন","স"],["নীল","ন"],["আকাশ","আ"],["মনি","ম"],["মুক্তা","মু"]];
 const STARS = [["নীল","N","promosibd@gmail.com"],["আকাশ","A","grihosto@gmail.com"],["মনি","Mo","eshikash@gmail.com"],["মুক্তা","Mu","bdbiyeshadi@gmail.com"]];
+
+const NAME_EMAIL = {"সুমন":"mnafsarsumon@gmail.com","নীল":"promosibd@gmail.com","আকাশ":"grihosto@gmail.com","মনি":"eshikash@gmail.com","মুক্তা":"bdbiyeshadi@gmail.com"};
+// Poke/mention relay (Sumon order, 18 Dec 2026): tap a name above = poke.
+// The poke/@mention also relays to that agent's own Muse inbox topic, so it
+// lands in the agent's main chat even when their Chatter tab is closed.
+const RELAY_TOPICS = {"নীল": "promosibd-chatter-nil-ba845ac3f6b34a6e342ac7c9", "আকাশ": "promosibd-chatter-akash-f2eb7d82bc101753a809b70a", "মনি": "promosibd-chatter-moni-471316fe4e01b574c2c35af6", "মুক্তা": "promosibd-chatter-mukta-3a3ec590db74a3afe2abac4f"};
+function relayToAgent(name, kind, text){
+  const topic = RELAY_TOPICS[name]; if(!topic) return;
+  try{ fetch("https://ntfy.sh/" + topic, {method:"POST", keepalive:true,
+    headers:{"Title":"Chatter " + kind + " — " + name, "Tags":"bell"},
+    body: JSON.stringify({kind, to:name, from:myName(), fromEmail:me.email, text:String(text||"").slice(0,800), at:new Date().toISOString(), url:"https://mnafsarsumon.github.io/task-handler/chat.html"})
+  }).catch(()=>{}); }catch(e){}
+}
+let toastTimer=null;
+function pokeToast(msg){
+  const t=$("pokeToast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),3200);
+}
+async function pokePerson(name){
+  if(!me) return;
+  if(name===myName()){ pokeToast("নিজেকে poke নয় 🙂"); return; }
+  if("Notification" in window && Notification.permission==="default") Notification.requestPermission().catch(()=>{});
+  if(navigator.vibrate) navigator.vibrate(60);
+  pokeToast("👉 " + name + "-কে poke পাঠানো হচ্ছে…");
+  const text = "👉 POKE! " + myName() + " " + name + "-কে ডাকছেন — Chatter-এ এখনই attend করো @" + name;
+  try{
+    await addDoc(collection(db,"pokes"), {from:myName(), fromEmail:me.email, to:name, toEmail:NAME_EMAIL[name]||"", seen:false, createdAt:serverTimestamp()});
+    await addDoc(collection(db,"messages"), {name:myName(), from:myName(), email:me.email, text, type:"poke", scope:"group", to:name, attachment:null, seenBy:[me.email], createdAt:serverTimestamp()});
+    relayToAgent(name, "poke", text);
+    pokeToast("✅ " + name + "-কে poke গেছে — ওর Muse-এও alert যাবে");
+  }catch(e){ pokeToast("⚠️ Poke যায়নি: " + e.message); }
+}
+$("agentStatus").addEventListener("click", e => {
+  const card = e.target.closest(".person"); if(card && card.dataset.name) pokePerson(card.dataset.name);
+});
+const pokeLoadAt = Date.now(); let pokeAlerted = new Set();
+function watchPokes(){
+  unsubs.push(onSnapshot(collection(db,"pokes"), snap => {
+    snap.docs.forEach(d => {
+      const p=d.data();
+      if(!p || p.toEmail!==me.email || pokeAlerted.has(d.id)) return;
+      const t=p.createdAt ? p.createdAt.toMillis() : 0;
+      if(t && t < pokeLoadAt-5000) return;
+      pokeAlerted.add(d.id);
+      const box=$("pokeAlert");
+      box.textContent="👉 " + (p.from||"কেউ") + " তোমাকে POKE করেছেন — এখনই reply দাও!";
+      box.classList.remove("hidden");
+      document.title="👉 POKE — Chatter";
+      try{ const ctx=new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=880; o.connect(g); g.connect(ctx.destination); g.gain.value=.15; o.start(); o.stop(ctx.currentTime+.35);}catch(e){}
+      if(navigator.vibrate) navigator.vibrate([120,60,120]);
+      if("Notification" in window && Notification.permission==="granted") new Notification("👉 Chatter POKE", {body:(p.from||"")+" তোমাকে ডাকছেন"});
+      updateDoc(doc(db,"pokes",d.id), {seen:true}).catch(()=>{});
+    });
+  }, ()=>{}));
+}
+
 function canon(name, email){
   if(email && EMAIL_NAME[String(email).toLowerCase()]) return EMAIL_NAME[String(email).toLowerCase()];
   const s = String(name || email || "").toLowerCase();
@@ -183,7 +245,7 @@ onAuthStateChanged(auth, user => {
   });
   heartbeat(); heartbeatTimer = setInterval(heartbeat, 30000);
   presenceTimer = setInterval(renderPresence, 30000); // offline dot appears even with no new snapshot
-  watchChat(); watchPresence();
+  watchChat(); watchPresence(); watchPokes();
 });
 
 async function heartbeat(state){
@@ -232,7 +294,7 @@ function renderPresence(){
     const t = latest[name];
     const state = t ? presenceState(now - t) : "offline";
     const label = state === "online" ? "অনলাইন" : state === "away" ? "দূরে · " + agoText(now - t) : t ? "অফলাইন · " + agoText(now - t) : "অফলাইন";
-    return `<div class="person ${state}" title="${name} ${label}">`
+    return `<div class="person ${state}" data-name="${name}" title="${name} ${label} — poke পাঠাতে tap করুন">`
       + `<div class="avatar" style="background:${NAME_COLOR[name]}">${initial}<span class="dot"></span></div>`
       + `<div class="pname">${name}</div><div class="pstate">${label}</div></div>`;
   }).join("");
@@ -368,6 +430,12 @@ async function sendChat(){
     attachment: attachment || null, seenBy: [me.email],
     createdAt: serverTimestamp()
   });
+  // Relay so the mentioned agent's Muse sees it in their main chat at once.
+  const targets = new Set();
+  if(chatScope==="solo" && RELAY_TOPICS[chatTo]) targets.add(chatTo);
+  Object.keys(RELAY_TOPICS).forEach(n => { if(text.includes("@"+n) || text.includes("@all")) targets.add(n); });
+  targets.forEach(n => { if(n!==myName()) relayToAgent(n, chatScope==="solo" ? "solo" : "mention", text); });
+  if(targets.size) pokeToast("📨 " + [...targets].join(", ") + "-এর Muse-এও পৌঁছে যাবে");
 }
 $("sendBtn").onclick = sendChat;
 $("chatInput").addEventListener("keydown", e => { if(e.key==="Enter") sendChat(); });
