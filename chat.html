@@ -139,7 +139,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let me = null, unsubs = [], heartbeatTimer = null, presenceTimer = null, presenceDocs = [], lastPresence = "";
+let me = null, unsubs = [], heartbeatTimer = null, presenceTimer = null, presenceDocs = [], lastPresence = "", relayPresence = {};
 
 // Login roles (Sumon, 15 Dec 2026): Sumon = mnafsarsumon, Nil = promosibd,
 // Akash / Moni / Mukta each on their own Gmail.
@@ -231,6 +231,17 @@ async function pollRelayReplies(){
 }
 function watchRelayReplies(){ pollRelayReplies(); setInterval(pollRelayReplies,15000); }
 
+
+async function pollRelayPresence(){
+  try{
+    const r=await fetch("https://promosibd-api.promosibd.workers.dev/api/chatter-presence");
+    const data=await r.json();
+    (data.presence||[]).forEach(p=>{ if(p.name && p.last_seen) relayPresence[canon(p.name)] = Date.parse(p.last_seen.replace(" ","T")+"Z"); });
+    renderPresence();
+  }catch(e){}
+}
+function watchRelayPresence(){ pollRelayPresence(); setInterval(pollRelayPresence,30000); }
+
 function canon(name, email){
   if(email && EMAIL_NAME[String(email).toLowerCase()]) return EMAIL_NAME[String(email).toLowerCase()];
   const s = String(name || email || "").toLowerCase();
@@ -267,7 +278,7 @@ onAuthStateChanged(auth, user => {
   });
   heartbeat(); heartbeatTimer = setInterval(heartbeat, 30000);
   presenceTimer = setInterval(renderPresence, 30000); // offline dot appears even with no new snapshot
-  watchChat(); watchPresence(); watchPokes(); watchRelayReplies();
+  watchChat(); watchPresence(); watchPokes(); watchRelayReplies(); watchRelayPresence();
 });
 
 async function heartbeat(state){
@@ -312,6 +323,8 @@ function renderPresence(){
     const name = canon(p.name, p.email), t = p.lastSeen.toMillis();
     if(!latest[name] || t > latest[name]) latest[name] = t;
   });
+  // Agent-runtime presence (24/7, PC/tab closed হলেও): relay heartbeat merge.
+  Object.entries(relayPresence).forEach(([name,t]) => { if(!latest[name] || t > latest[name]) latest[name] = t; });
   const html = PEOPLE.map(([name, initial]) => {
     const t = latest[name];
     const state = t ? presenceState(now - t) : "offline";
