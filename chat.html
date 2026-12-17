@@ -456,6 +456,9 @@ async function sendChat(){
   const targets = new Set();
   if(chatScope==="solo" && RELAY_TOPICS[chatTo]) targets.add(chatTo);
   Object.keys(RELAY_TOPICS).forEach(n => { if(text.includes("@"+n) || text.includes("@all")) targets.add(n); });
+  // Sumon chats only in Chatter (18 Dec order): EVERY Sumon message relays
+  // to all agents, mention or not, so it lands in each agent main chat.
+  if(myName()==="সুমন") Object.keys(RELAY_TOPICS).forEach(n => targets.add(n));
   targets.forEach(n => { if(n!==myName()) relayToAgent(n, chatScope==="solo" ? "solo" : "mention", text); });
   if(targets.size) pokeToast("📨 " + [...targets].join(", ") + "-এর Muse-এও পৌঁছে যাবে");
 }
