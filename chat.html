@@ -26,6 +26,9 @@ header{background:linear-gradient(135deg,#38bdf8,#0284c7);color:#fff;padding:10p
 .avatar{position:relative;width:44px;height:44px;margin:auto;border-radius:50%;color:#fff;font-weight:800;font-size:1.05rem;display:flex;align-items:center;justify-content:center}
 .avatar .dot{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;border:2px solid #fff;background:#b6c6cf}
 .person.online .dot{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.22)}
+.person.away .dot{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.22)}
+.person.away .avatar{opacity:.75}
+.person.away .pstate{color:#b45309;font-weight:700}
 .person.offline .avatar{opacity:.38;filter:grayscale(.75)}
 .person .pname{font-weight:700;font-size:.86rem;margin-top:5px;line-height:1.15}
 .person .pstate{font-size:.7rem;color:var(--muted);line-height:1.2}
@@ -182,25 +185,57 @@ onAuthStateChanged(auth, user => {
   watchChat(); watchPresence();
 });
 
-async function heartbeat(){
+async function heartbeat(state){
   if(!me) return;
+  const st = state || (document.visibilityState === "hidden" ? "away" : "online");
   try{ await setDoc(doc(db,"presence",me.uid),
-    {name: myName(), email: me.email, lastSeen: serverTimestamp()}, {merge:true}); }catch(e){}
+    {name: myName(), email: me.email, lastSeen: serverTimestamp(), state: st, source: "browser", tabVisible: document.visibilityState !== "hidden"}, {merge:true}); }catch(e){}
+}
+// Presence truth (18 Dec 2026): a closed tab cannot heartbeat forever and a
+// service worker cannot fake it. So: online = heartbeat <90s; away = tab
+// hidden/closed but seen within 24h (show last-seen, never instant "offline");
+// offline = not seen for 24h+. True 24/7 agent presence must come from the
+// agent/server runtime writing this same doc (source:"agent"), not a tab.
+document.addEventListener("visibilitychange", () => { if(me) heartbeat(); });
+window.addEventListener("pagehide", () => { if(me) heartbeat("away"); });
+window.addEventListener("online", () => { if(me) heartbeat(); });
+window.addEventListener("focus", () => { if(me) heartbeat(); });
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("./sw.js").then(async reg => {
+    try{ if("periodicSync" in reg) await reg.periodicSync.register("chatter-presence", {minInterval: 15*60*1000}); }catch(e){}
+    try{ if("sync" in reg) await reg.sync.register("chatter-presence"); }catch(e){}
+  }).catch(()=>{});
+  navigator.serviceWorker.addEventListener("message", e => { if(e.data && e.data.type === "presence-heartbeat" && me) heartbeat(); });
+}
+function agoText(ms){
+  const m = Math.max(1, Math.round(ms/60000));
+  if(m < 60) return m + " মি আগে";
+  const h = Math.round(m/60);
+  if(h < 24) return h + " ঘণ্টা আগে";
+  return Math.round(h/24) + " দিন আগে";
+}
+function presenceState(ageMs){
+  if(ageMs < 90000) return "online";
+  if(ageMs < 24*60*60*1000) return "away";
+  return "offline";
 }
 function renderPresence(){
   const now = Date.now();
-  const seen = new Set();
-  presenceDocs
-    .filter(p => p.lastSeen && now - p.lastSeen.toMillis() < 90000)
-    .forEach(p => seen.add(canon(p.name, p.email)));
-  // WhatsApp/Messenger style, above the chat: green dot = online, dim = offline.
+  const latest = {};
+  presenceDocs.forEach(p => {
+    if(!p.lastSeen) return;
+    const name = canon(p.name, p.email), t = p.lastSeen.toMillis();
+    if(!latest[name] || t > latest[name]) latest[name] = t;
+  });
   const html = PEOPLE.map(([name, initial]) => {
-    const online = seen.has(name);
-    return `<div class="person ${online ? "online" : "offline"}" title="${name} ${online ? "online" : "offline"}">`
+    const t = latest[name];
+    const state = t ? presenceState(now - t) : "offline";
+    const label = state === "online" ? "অনলাইন" : state === "away" ? "দূরে · " + agoText(now - t) : t ? "অফলাইন · " + agoText(now - t) : "অফলাইন";
+    return `<div class="person ${state}" title="${name} ${label}">`
       + `<div class="avatar" style="background:${NAME_COLOR[name]}">${initial}<span class="dot"></span></div>`
-      + `<div class="pname">${name}</div><div class="pstate">${online ? "অনলাইন" : "অফলাইন"}</div></div>`;
+      + `<div class="pname">${name}</div><div class="pstate">${label}</div></div>`;
   }).join("");
-  if(html !== lastPresence){ lastPresence = html; $("agentStatus").innerHTML = html; } // no flicker
+  if(html !== lastPresence){ lastPresence = html; $("agentStatus").innerHTML = html; }
 }
 function watchPresence(){
   unsubs.push(onSnapshot(collection(db,"presence"), snap => {
