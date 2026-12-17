@@ -81,7 +81,7 @@ a{color:var(--dark);word-break:break-all}
     🔵 নীল — promosibd@gmail.com<br>
     🟣 আকাশ — grihosto@gmail.com<br>
     🟢 মনি — eshikash@gmail.com<br>
-    🌸 মুক্তা — bokabaksho.bangla@gmail.com
+    🌸 মুক্তা — bdbiyeshadi@gmail.com
   </div>
   <button class="btn" id="signInBtn">Google দিয়ে Sign In</button>
   <div id="err"></div>
@@ -138,17 +138,17 @@ const EMAIL_NAME = {
   "promosibd@gmail.com":"নীল",
   "grihosto@gmail.com":"আকাশ",
   "eshikash@gmail.com":"মনি",
-  "bokabaksho.bangla@gmail.com":"মুক্তা"
+  "bdbiyeshadi@gmail.com":"মুক্তা"
 };
 const NAME_COLOR = {"সুমন":"#0284c7","নীল":"#2563eb","আকাশ":"#7c3aed","মনি":"#65a30d","মুক্তা":"#db2777"};
 const PEOPLE = [["সুমন","স"],["নীল","ন"],["আকাশ","আ"],["মনি","ম"],["মুক্তা","মু"]];
-const STARS = [["নীল","N","promosibd@gmail.com"],["আকাশ","A","grihosto@gmail.com"],["মনি","Mo","eshikash@gmail.com"],["মুক্তা","Mu","bokabaksho.bangla@gmail.com"]];
+const STARS = [["নীল","N","promosibd@gmail.com"],["আকাশ","A","grihosto@gmail.com"],["মনি","Mo","eshikash@gmail.com"],["মুক্তা","Mu","bdbiyeshadi@gmail.com"]];
 function canon(name, email){
   if(email && EMAIL_NAME[String(email).toLowerCase()]) return EMAIL_NAME[String(email).toLowerCase()];
   const s = String(name || email || "").toLowerCase();
   if(/akash|আকাশ|grihosto/.test(s)) return "আকাশ";
   if(/moni|মনি|eshikash/.test(s)) return "মনি";
-  if(/mukta|মুক্তা|bokabaksho/.test(s)) return "মুক্তা";
+  if(/mukta|মুক্তা|bdbiyeshadi|bokabaksho/.test(s)) return "মুক্তা";
   if(/\bnil\b|নীল|promosi/.test(s)) return "নীল";
   if(/sumon|সুমন|afsar/.test(s)) return "সুমন";
   return String(name || email || "");
