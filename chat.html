@@ -209,6 +209,28 @@ function watchPokes(){
   }, ()=>{}));
 }
 
+
+// Reverse relay: agent replies posted to Sumon topic appear here in Chatter,
+// so Sumon sees the answer in Chatter itself, not only in agent main chat.
+const SUMON_RELAY_TOPIC = "promosibd-chatter-sumon-d848a9e43bf704f090626090";
+async function pollRelayReplies(){
+  if(!me) return;
+  const key="relayReplyLastId";
+  const since=Number(localStorage.getItem(key)||0);
+  try{
+    const r=await fetch("https://promosibd-api.promosibd.workers.dev/api/chatter-relay/"+SUMON_RELAY_TOPIC+"?since="+since);
+    const data=await r.json();
+    for(const m of (data.messages||[])){
+      localStorage.setItem(key,String(m.id));
+      if(m.from && m.from!==myName()){
+        await setDoc(doc(db,"messages","relay-"+m.id), {name:m.from, from:m.from, email:NAME_EMAIL[m.from]||"", text:m.text, type:"relay-reply", scope:"group", to:"", attachment:null, seenBy:[me.email], createdAt:serverTimestamp()}, {merge:true}).catch(()=>{});
+        pokeToast("💬 " + m.from + " জবাব দিয়েছেন");
+      }
+    }
+  }catch(e){}
+}
+function watchRelayReplies(){ pollRelayReplies(); setInterval(pollRelayReplies,15000); }
+
 function canon(name, email){
   if(email && EMAIL_NAME[String(email).toLowerCase()]) return EMAIL_NAME[String(email).toLowerCase()];
   const s = String(name || email || "").toLowerCase();
@@ -245,7 +267,7 @@ onAuthStateChanged(auth, user => {
   });
   heartbeat(); heartbeatTimer = setInterval(heartbeat, 30000);
   presenceTimer = setInterval(renderPresence, 30000); // offline dot appears even with no new snapshot
-  watchChat(); watchPresence(); watchPokes();
+  watchChat(); watchPresence(); watchPokes(); watchRelayReplies();
 });
 
 async function heartbeat(state){
