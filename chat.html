@@ -161,8 +161,8 @@ const NAME_EMAIL = {"সুমন":"mnafsarsumon@gmail.com","নীল":"promosi
 const RELAY_TOPICS = {"নীল": "promosibd-chatter-nil-ba845ac3f6b34a6e342ac7c9", "আকাশ": "promosibd-chatter-akash-f2eb7d82bc101753a809b70a", "মনি": "promosibd-chatter-moni-471316fe4e01b574c2c35af6", "মুক্তা": "promosibd-chatter-mukta-3a3ec590db74a3afe2abac4f"};
 function relayToAgent(name, kind, text){
   const topic = RELAY_TOPICS[name]; if(!topic) return;
-  try{ fetch("https://ntfy.sh/" + topic, {method:"POST", keepalive:true,
-    headers:{"Title":"Chatter " + kind + " — " + name, "Tags":"bell"},
+  try{ fetch("https://promosibd-api.promosibd.workers.dev/api/chatter-relay/" + topic, {method:"POST", keepalive:true,
+    headers:{"Content-Type":"application/json"},
     body: JSON.stringify({kind, to:name, from:myName(), fromEmail:me.email, text:String(text||"").slice(0,800), at:new Date().toISOString(), url:"https://mnafsarsumon.github.io/task-handler/chat.html"})
   }).catch(()=>{}); }catch(e){}
 }
