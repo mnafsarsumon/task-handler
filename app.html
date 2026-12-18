@@ -1348,7 +1348,39 @@ if(v!==node.nodeValue)node.nodeValue=v;}
 }
 enhance9();setInterval(enhance9,700);
 </script>
-<!-- Board Channels 25 — append before </body> in Task Handler app.html. Idempotent enhancement; does not touch Firebase. -->
+<!-- Board Channels 25 — append before <!-- Sumon pending red buttons + relay presence 18 Dec 2026 -->
+<style>
+#sumonPendingRed{margin:10px;padding:14px;border-radius:14px;background:#fff;border:2px solid #d32f2f}
+#sumonPendingRed h2{margin:0 0 10px;color:#b71c1c}
+#sumonPendingRed button{display:block;width:100%;text-align:left;margin:8px 0;padding:13px 15px;border:none;border-radius:12px;background:#d32f2f;color:#000;font-weight:900;font-size:15px;cursor:pointer}
+</style>
+<script>
+(function(){
+  if(window.__sumonPendingRed)return;window.__sumonPendingRed=true;
+  var ITEMS=["🔴 Private URL — Cloudflare card step (Sumon)","🔴 Akash/Moni/Mukta Chatter sync proof বাকি","🔴 Publisher direct publish বাকি","🔴 Guideline board posting বাকি","🔴 Channel mapping সিদ্ধান্ত বাকি"];
+  function show(){
+    if(document.getElementById("sumonPendingRed"))return;
+    var d=document.createElement("div");d.id="sumonPendingRed";
+    d.innerHTML="<h2>🔴 Sumon — Pending for you</h2>"+ITEMS.map(function(t){return '<button type="button">'+t+"</button>"}).join("");
+    d.querySelectorAll("button").forEach(function(b){b.onclick=function(){window.open("https://mnafsarsumon.github.io/task-handler/chat.html","_blank")}});
+    var anchor=document.getElementById("agentStatus");
+    if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(d,anchor);else document.body.prepend(d);
+  }
+  async function presence(){
+    try{
+      var r=await fetch("https://promosibd-api.promosibd.workers.dev/api/chatter-presence");
+      var data=await r.json();var now=Date.now();var names={};
+      (data.presence||[]).forEach(function(p){var t=Date.parse(String(p.last_seen).replace(" ","T")+"Z");if(!names[p.name]||t>names[p.name])names[p.name]=t});
+      var txt=Object.keys(names).map(function(n){return n+": "+(now-names[n]<90000?"🟢 online":"🟡 "+Math.round((now-names[n])/60000)+" মি আগে")}).join(" · ");
+      var el=document.getElementById("presence");
+      if(el&&txt&&el.textContent!==txt)el.textContent=txt;
+    }catch(e){}
+  }
+  function start(){show();presence();setInterval(presence,30000)}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+</script>
+</body> in Task Handler app.html. Idempotent enhancement; does not touch Firebase. -->
 <style id="boardChannels25Style">
 #boardChannels25{margin:18px 0;font-family:"Century Gothic","Hind Siliguri",sans-serif}
 #boardChannels25 h3{margin:0 0 4px;font-size:20px}
