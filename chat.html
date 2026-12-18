@@ -407,10 +407,25 @@ function renderChat(){
     }
   });
 }
+let seenMsgIds=null;
+function notifyNewMsgs(msgs){
+  if(seenMsgIds===null){seenMsgIds=new Set(msgs.map(m=>m._id));return}
+  msgs.forEach(m=>{
+    if(seenMsgIds.has(m._id))return;
+    seenMsgIds.add(m._id);
+    if(m.email && me && m.email===me.email)return;
+    if(document.visibilityState==="visible" && document.hasFocus())return;
+    if("Notification" in window && Notification.permission==="granted"){
+      try{new Notification("💬 Chatter — "+(m.name||m.from||""),{body:String(m.text||"").slice(0,120),tag:"chatter-"+m._id})}catch(e){}
+    }
+    try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
+  });
+}
 function watchChat(){
   const q = query(collection(db,"messages"), orderBy("createdAt","asc"));
   unsubs.push(onSnapshot(q, snap => {
     allMsgs = snap.docs.map(d => ({...d.data(), _id:d.id}));
+    notifyNewMsgs(allMsgs);
     renderChat();
   }, e => { $("chatBox").innerHTML = "⚠️ " + esc(e.message); }));
 }
