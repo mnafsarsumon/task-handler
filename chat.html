@@ -69,7 +69,7 @@ main{flex:1;max-width:900px;width:100%;margin:auto;padding:8px 12px;display:flex
 .hidden{display:none!important}
 footer{position:fixed;left:0;right:0;bottom:0;height:calc(36px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);padding:0 8px env(safe-area-inset-bottom);font-size:.78rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px solid var(--line);background:var(--bg);z-index:50;pointer-events:none}
 a{color:var(--dark);word-break:break-all}
-</style>
+.replyQuote{background:rgba(2,132,199,.12);border-left:4px solid #0284c7;border-radius:8px;padding:6px 9px;margin:5px 0;font-size:.88em}.msgAct{border:none;background:transparent;cursor:pointer;font-size:15px;padding:2px 5px}#replyChip:empty{display:none}#replyChip{background:#e0f2fe;border-left:4px solid #0284c7;border-radius:8px;padding:7px 10px;margin:6px 0;font-size:.9em}</style>
 </head>
 <body>
 <header><div class="bar">
@@ -119,7 +119,7 @@ a{color:var(--dark);word-break:break-all}
       <button class="toolBtn" id="voiceBtn">🎤 Voice</button>
     </div>
     <div id="attachChip"></div>
-    <div class="chatRow"><input id="chatInput" placeholder="Message লিখুন…"><button class="btn" id="sendBtn">পাঠান</button></div>
+    <div id="replyChip"></div><div class="chatRow"><input id="chatInput" placeholder="Message লিখুন…"><button class="btn" id="sendBtn">পাঠান</button></div>
   </main>
 </div>
 
@@ -398,7 +398,7 @@ function renderChat(){
         : `<br><a href="${m.attachment.data}" download="${esc(m.attachment.name)}">📎 ⬇ ${esc(m.attachment.name)}</a>`;
     }
     const stars = m.email === me.email ? starsHtml(m) : "";
-    return `<div class="msg ${m.email===me.email?"me":""}"><b style="color:${NAME_COLOR[from]||"#0284c7"}">${esc(from)}</b><br>${esc(m.text)}${att}<time>${esc(time)}${stars}</time></div>`;
+    const quote=m.replyTo?`<div class="replyQuote">↩ ${esc(m.replyTo.from||"")}: ${esc(String(m.replyTo.text||"").slice(0,140))}</div>`:"";const fwd=m.forwarded?`<div class="replyQuote">➦ Forwarded</div>`:"";return `<div class="msg ${m.email===me.email?"me":""}"><b style="color:${NAME_COLOR[from]||"#0284c7"}">${esc(from)}</b> <button class="msgAct" data-act="reply" data-id="${m._id}" title="Reply">↩</button><button class="msgAct" data-act="forward" data-id="${m._id}" title="Forward">➦</button><br>${fwd}${quote}${esc(m.text)}${att}<time>${esc(time)}${stars}</time></div>`;
   }).join("") : `<div class="chatEmpty">${chatScope==="solo" ? esc(chatTo) + "-এর সঙ্গে এখনো solo message নেই। নিচে লিখে পাঠান।" : "এখনো group message নেই। নিচে লিখে পাঠান।"}</div>`;
   if(nearBottom || !box.dataset.scrolled){ box.scrollTop = box.scrollHeight; box.dataset.scrolled = "1"; }
   list.forEach(m => {
@@ -468,16 +468,34 @@ $("voiceBtn").onclick = () => {
   rec.onend = () => { $("voiceBtn").textContent = "🎤 Voice"; };
   rec.start();
 };
+let replyToMsg=null;
+document.addEventListener("click",async e=>{
+  const b=e.target.closest(".msgAct");if(!b)return;
+  const m=allMsgs.find(x=>x._id===b.dataset.id);if(!m)return;
+  if(b.dataset.act==="reply"){
+    replyToMsg={id:m._id,from:canon(m.from||m.name,m.email),text:String(m.text||"").slice(0,200)};
+    $("replyChip").innerHTML="↩ Reply: <b>"+esc(replyToMsg.from)+"</b> "+esc(replyToMsg.text.slice(0,100))+' <button id="replyCancel">✕</button>';
+    $("replyCancel").onclick=()=>{replyToMsg=null;$("replyChip").innerHTML=""};
+    $("chatInput").focus();
+  }else if(b.dataset.act==="forward"){
+    const to=prompt("কার কাছে forward? নাম লিখুন: নীল / আকাশ / মনি / মুক্তা / group","group");
+    if(!to)return;
+    const scope=to.trim()==="group"?"group":"solo";
+    await addDoc(collection(db,"messages"),{name:myName(),from:myName(),email:me.email,text:String(m.text||""),scope,to:scope==="solo"?to.trim():"",forwarded:true,attachment:m.attachment||null,seenBy:[me.email],createdAt:serverTimestamp()});
+    if(scope==="solo"&&RELAY_TOPICS[to.trim()])relayToAgent(to.trim(),"forward",String(m.text||""));
+    pokeToast("➦ Forward হয়ে গেছে");
+  }
+});
 async function sendChat(){
   const text = $("chatInput").value.trim();
   if(!text && !pendingAttachment) return;
   $("chatInput").value = "";
-  const attachment = pendingAttachment; pendingAttachment = null;
+  const attachment = pendingAttachment; pendingAttachment = null; const sentReply=replyToMsg; replyToMsg=null; $("replyChip").innerHTML="";
   $("attachChip").textContent = ""; $("attachInput").value = "";
   await addDoc(collection(db,"messages"), {
     name: myName(), from: myName(), email: me.email, text,
     scope: chatScope, to: chatScope === "solo" ? chatTo : "",
-    attachment: attachment || null, seenBy: [me.email],
+    attachment: attachment || null, replyTo: sentReply || null, seenBy: [me.email],
     createdAt: serverTimestamp()
   });
   // Relay so the mentioned agent's Muse sees it in their main chat at once.
