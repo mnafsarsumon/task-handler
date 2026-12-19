@@ -69,7 +69,7 @@ main{flex:1;max-width:900px;width:100%;margin:auto;padding:8px 12px;display:flex
 .hidden{display:none!important}
 footer{position:fixed;left:0;right:0;bottom:0;height:calc(36px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);padding:0 8px env(safe-area-inset-bottom);font-size:.78rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px solid var(--line);background:var(--bg);z-index:50;pointer-events:none}
 a{color:var(--dark);word-break:break-all}
-.replyQuote{background:rgba(2,132,199,.12);border-left:4px solid #0284c7;border-radius:8px;padding:6px 9px;margin:5px 0;font-size:.88em}.msgAct{border:none;background:transparent;cursor:pointer;font-size:15px;padding:2px 5px}#replyChip:empty{display:none}#replyChip{background:#e0f2fe;border-left:4px solid #0284c7;border-radius:8px;padding:7px 10px;margin:6px 0;font-size:.9em}</style>
+.replyQuote{background:rgba(2,132,199,.12);border-left:4px solid #0284c7;border-radius:8px;padding:6px 9px;margin:5px 0;font-size:.88em}.msgAct{border:none;background:transparent;cursor:pointer;font-size:15px;padding:2px 5px}#replyChip:empty{display:none}#replyChip{background:#e0f2fe;border-left:4px solid #0284c7;border-radius:8px;padding:7px 10px;margin:6px 0;font-size:.9em}.dots{position:relative}.dotsMenu{position:absolute;right:0;top:22px;background:#fff;border:1px solid #ddd;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.2);z-index:9;min-width:150px}.dotsMenu button{display:block;width:100%;text-align:left;background:none;border:none;padding:10px 14px;cursor:pointer;font:inherit}</style>
 </head>
 <body>
 <header><div class="bar">
@@ -398,7 +398,7 @@ function renderChat(){
         : `<br><a href="${m.attachment.data}" download="${esc(m.attachment.name)}">📎 ⬇ ${esc(m.attachment.name)}</a>`;
     }
     const stars = m.email === me.email ? starsHtml(m) : "";
-    const quote=m.replyTo?`<div class="replyQuote">↩ ${esc(m.replyTo.from||"")}: ${esc(String(m.replyTo.text||"").slice(0,140))}</div>`:"";const fwd=m.forwarded?`<div class="replyQuote">➦ Forwarded</div>`:"";return `<div class="msg ${m.email===me.email?"me":""}"><b style="color:${NAME_COLOR[from]||"#0284c7"}">${esc(from)}</b> <button class="msgAct" data-act="reply" data-id="${m._id}" title="Reply">↩</button><button class="msgAct" data-act="forward" data-id="${m._id}" title="Forward">➦</button><br>${fwd}${quote}${esc(m.text)}${att}<time>${esc(time)}${stars}</time></div>`;
+    const quote=m.replyTo?`<div class="replyQuote">↩ ${esc(m.replyTo.from||"")}: ${esc(String(m.replyTo.text||"").slice(0,140))}</div>`:"";const fwd=m.forwarded?`<div class="replyQuote">➦ Forwarded</div>`:"";return `<div class="msg ${m.email===me.email?"me":""}"><b style="color:${NAME_COLOR[from]||"#0284c7"}">${esc(from)}</b> <span class="dots"><button class="msgAct" data-act="dots" data-id="${m._id}">⋮</button><span class="dotsMenu" hidden><button data-act="reply" data-id="${m._id}">↩ Reply</button><button data-act="forward" data-id="${m._id}">➦ Forward</button><button data-act="attach" data-id="${m._id}">📎 Attachment</button></span></span><br>${fwd}${quote}${esc(m.text)}${att}<time>${esc(time)}${stars}</time></div>`;
   }).join("") : `<div class="chatEmpty">${chatScope==="solo" ? esc(chatTo) + "-এর সঙ্গে এখনো solo message নেই। নিচে লিখে পাঠান।" : "এখনো group message নেই। নিচে লিখে পাঠান।"}</div>`;
   if(nearBottom || !box.dataset.scrolled){ box.scrollTop = box.scrollHeight; box.dataset.scrolled = "1"; }
   list.forEach(m => {
@@ -470,7 +470,9 @@ $("voiceBtn").onclick = () => {
 };
 let replyToMsg=null;
 document.addEventListener("click",async e=>{
-  const b=e.target.closest(".msgAct");if(!b)return;
+  const b=e.target.closest("[data-act]");if(!b)return;
+  if(b.dataset.act==="dots"){const menu=b.nextElementSibling;document.querySelectorAll(".dotsMenu").forEach(x=>{if(x!==menu)x.hidden=true});menu.hidden=!menu.hidden;return}
+  if(b.dataset.act==="attach"){document.getElementById("attachInput").click();return}
   const m=allMsgs.find(x=>x._id===b.dataset.id);if(!m)return;
   if(b.dataset.act==="reply"){
     replyToMsg={id:m._id,from:canon(m.from||m.name,m.email),text:String(m.text||"").slice(0,200)};
