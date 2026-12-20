@@ -57,7 +57,7 @@ main{flex:1;max-width:900px;width:100%;margin:auto;padding:8px 12px;display:flex
 .chatEmpty{color:var(--muted);text-align:center;padding:24px 8px}
 .star{font-weight:800;font-size:.78rem;letter-spacing:.02em}
 .star.dim{color:#a8c5d4;font-weight:600}
-.st-N{color:var(--blue)}.st-A{color:var(--purple)}.st-Mo{color:var(--green)}.st-Mu{color:var(--pink)}
+.st-S{color:#0284c7}.st-N{color:var(--blue)}.st-A{color:var(--purple)}.st-Mo{color:var(--green)}.st-Mu{color:var(--pink)}
 .chatTools{flex:none;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
 .mentionBtn,.toolBtn{border:1.5px solid var(--line);background:#fff;color:var(--dark);padding:6px 12px;border-radius:999px;font-weight:700;cursor:pointer;font:inherit;font-size:.9rem}
 .toolBtn{background:var(--light)}
@@ -174,7 +174,7 @@ const EMAIL_NAME = {
 };
 const NAME_COLOR = {"সুমন":"#0284c7","নীল":"#2563eb","আকাশ":"#7c3aed","মনি":"#65a30d","মুক্তা":"#db2777"};
 const PEOPLE = [["সুমন","স"],["নীল","ন"],["আকাশ","আ"],["মনি","ম"],["মুক্তা","মু"]];
-const STARS = [["নীল","N","promosibd@gmail.com"],["আকাশ","A","grihosto@gmail.com"],["মনি","Mo","eshikash@gmail.com"],["মুক্তা","Mu","bdbiyeshadi@gmail.com"]];
+const STARS = [["সুমন","S","mnafsarsumon@gmail.com"],["নীল","N","promosibd@gmail.com"],["আকাশ","A","grihosto@gmail.com"],["মনি","Mo","eshikash@gmail.com"],["মুক্তা","Mu","bdbiyeshadi@gmail.com"]];
 
 const NAME_EMAIL = {"সুমন":"mnafsarsumon@gmail.com","নীল":"promosibd@gmail.com","আকাশ":"grihosto@gmail.com","মনি":"eshikash@gmail.com","মুক্তা":"bdbiyeshadi@gmail.com"};
 // WhatsApp-style Admin (20 Dec 2026): Sumon-এর দুই Gmail সবসময় Admin
@@ -202,13 +202,13 @@ function allPeople(){
 // Poke/mention relay (Sumon order, 18 Dec 2026): tap a name above = poke.
 // The poke/@mention also relays to that agent's own Muse inbox topic, so it
 // lands in the agent's main chat even when their Chatter tab is closed.
-const RELAY_TOPICS = {"নীল": "promosibd-chatter-nil-ba845ac3f6b34a6e342ac7c9", "আকাশ": "promosibd-chatter-akash-f2eb7d82bc101753a809b70a", "মনি": "promosibd-chatter-moni-471316fe4e01b574c2c35af6", "মুক্তা": "promosibd-chatter-mukta-3a3ec590db74a3afe2abac4f"};
-function relayToAgent(name, kind, text){
-  const topic = RELAY_TOPICS[name]; if(!topic) return;
-  try{ fetch("https://promosibd-api.promosibd.workers.dev/api/chatter-relay/" + topic, {method:"POST", keepalive:true,
+const RELAY_TOPICS = {"সুমন": "promosibd-chatter-sumon-d848a9e43bf704f090626090", "নীল": "promosibd-chatter-nil-ba845ac3f6b34a6e342ac7c9", "আকাশ": "promosibd-chatter-akash-f2eb7d82bc101753a809b70a", "মনি": "promosibd-chatter-moni-471316fe4e01b574c2c35af6", "মুক্তা": "promosibd-chatter-mukta-3a3ec590db74a3afe2abac4f"};
+/* Realtime fix: relay FIRST (never wait on Firestore), await ack, seen lands in relay, UTC times. Sound muted: no AudioContext. */ const RELAY_API="https://promosibd-api.promosibd.workers.dev/api/chatter-relay/"; const PRESENCE_SLUGS={"সুমন":"sumon","নীল":"nil","আকাশ":"akash","মনি":"moni","মুক্তা":"mukta"}; const MENTION_ALIASES={"সুমন":["সুমন","sumon"],"নীল":["নীল","nil","neel"],"আকাশ":["আকাশ","akash"],"মনি":["মনি","moni"],"মুক্তা":["মুক্তা","mukta"]}; function parseRelayTime(v){ if(!v) return 0; const s=String(v).trim(); const iso=/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s)?s.replace(" ","T")+"Z":s; const t=Date.parse(iso); return isNaN(t)?0:t; } /* Worker SQLite datetime('now') is UTC with NO Z: parsing it as Dhaka local made relay/presence look exactly 6h old. */ function newClientId(p){ return p+"-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10); } const relaySeenSent=new Set(JSON.parse(localStorage.getItem("relaySeenSent")||"[]")); function markRelaySeenSent(k){ relaySeenSent.add(k); try{localStorage.setItem("relaySeenSent",JSON.stringify([...relaySeenSent].slice(-500)));}catch(e){} } function relaySeenTo(senderName, refId, refKind){ const to=canon(senderName); if(!me||!to||to===myName()||document.visibilityState!=="visible") return; const key=myName()+">"+to+":"+(refId||refKind||"seen"); if(relaySeenSent.has(key)) return; markRelaySeenSent(key); relayToAgent(to,"seen","👁 "+myName()+" seen",{refId:refId||"",refKind:refKind||"",seenBy:myName(),seenByEmail:me.email,seenAt:new Date().toISOString()}).then(ok=>{ if(!ok){ relaySeenSent.delete(key); try{localStorage.setItem("relaySeenSent",JSON.stringify([...relaySeenSent].slice(-500)));}catch(e){} } }); } async function relayToAgent(name, kind, text, extra){
+  const topic = RELAY_TOPICS[canon(name)]; if(!topic || !me) return false;
+  try{ const r=await fetch(RELAY_API+topic,{method:"POST",keepalive:true,
     headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({kind, to:name, from:myName(), fromEmail:me.email, text:String(text||"").slice(0,800), at:new Date().toISOString(), url:"https://mnafsarsumon.github.io/task-handler/chat.html"})
-  }).catch(()=>{}); }catch(e){}
+    body:JSON.stringify({kind,to:canon(name),from:myName(),fromEmail:me.email,text:String(text||"").slice(0,800),at:new Date().toISOString(),tz:"Asia/Dhaka",url:"https://mnafsarsumon.github.io/task-handler/chat.html",...(extra||{})})
+  }); return r.ok; }catch(e){ return false; }
 }
 let toastTimer=null;
 function pokeToast(msg){
@@ -223,17 +223,17 @@ async function pokePerson(name){
   pokeToast("👉 " + name + "-কে poke পাঠানো হচ্ছে…");
   const text = "👉 POKE! " + myName() + " " + name + "-কে ডাকছেন — Chatter-এ এখনই attend করো @" + name;
   try{
-    await addDoc(collection(db,"pokes"), {from:myName(), fromEmail:me.email, to:name, toEmail:NAME_EMAIL[name]||"", seen:false, createdAt:serverTimestamp()});
-    await addDoc(collection(db,"messages"), {name:myName(), from:myName(), email:me.email, text, type:"poke", scope:"group", to:name, attachment:null, seenBy:[me.email], createdAt:serverTimestamp()});
-    relayToAgent(name, "poke", text);
-    pokeToast("✅ " + name + "-কে poke গেছে — ওর Muse-এও alert যাবে");
+    const pokeId=newClientId("poke"); const relayP=relayToAgent(name,"poke",text,{refId:pokeId}); await setDoc(doc(db,"pokes",pokeId),{from:myName(),fromEmail:me.email,to:name,toEmail:NAME_EMAIL[name]||"",seen:false,createdAt:serverTimestamp()});
+    await setDoc(doc(db,"messages",pokeId),{name:myName(),from:myName(),email:me.email,text,type:"poke",scope:"group",to:name,attachment:null,seenBy:[me.email],createdAt:serverTimestamp()}); const relayOk=await relayP;
+    /* relay already sent first, above */
+    pokeToast(relayOk?"👉 "+name+"-কে poke পৌঁছেছে (relay ✓, sound muted)":"⚠️ Poke Chatter-এ গেছে, relay পৌঁছায়নি — আবার চেষ্টা করুন");
   }catch(e){ pokeToast("⚠️ Poke যায়নি: " + e.message); }
 }
 $("agentStatus").addEventListener("click", e => {
   const card = e.target.closest(".person"); if(card && card.dataset.name) pokePerson(card.dataset.name);
 });
 const pokeLoadAt = Date.now(); let pokeAlerted = new Set();
-function watchPokes(){
+const pendingPokeSeen=[]; document.addEventListener("visibilitychange",()=>{ if(document.visibilityState!=="visible")return; pendingPokeSeen.splice(0).forEach(x=>{ updateDoc(doc(db,"pokes",x.id),{seen:true,seenAt:serverTimestamp()}).catch(()=>{}); relaySeenTo(x.from,x.id,"poke"); }); if(typeof renderChat==="function") renderChat(); }); window.addEventListener("focus",()=>{ if(document.visibilityState==="visible"&&typeof renderChat==="function") renderChat(); }); function watchPokes(){
   unsubs.push(onSnapshot(collection(db,"pokes"), snap => {
     snap.docs.forEach(d => {
       const p=d.data();
@@ -245,10 +245,10 @@ function watchPokes(){
       box.textContent="👉 " + (p.from||"কেউ") + " তোমাকে POKE করেছেন — এখনই reply দাও!";
       box.classList.remove("hidden");
       document.title="👉 POKE — Chatter";
-      try{ const ctx=new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=880; o.connect(g); g.connect(ctx.destination); g.gain.value=.15; o.start(); o.stop(ctx.currentTime+.35);}catch(e){}
+      /* sound muted by order: visual + silent notification only, no beep */
       if(navigator.vibrate) navigator.vibrate([120,60,120]);
-      if("Notification" in window && Notification.permission==="granted") new Notification("👉 Chatter POKE", {body:(p.from||"")+" তোমাকে ডাকছেন"});
-      updateDoc(doc(db,"pokes",d.id), {seen:true}).catch(()=>{});
+      if("Notification" in window && Notification.permission==="granted") new Notification("👉 Chatter POKE", {body:(p.from||"")+" তোমাকে ডাকছেন",silent:true,tag:"chatter-poke-"+d.id});
+      if(document.visibilityState==="visible"){ updateDoc(doc(db,"pokes",d.id),{seen:true,seenAt:serverTimestamp()}).catch(()=>{}); relaySeenTo(p.from,d.id,"poke"); } else pendingPokeSeen.push({id:d.id,from:p.from});
     });
   }, ()=>{}));
 }
@@ -256,35 +256,35 @@ function watchPokes(){
 
 // Reverse relay: agent replies posted to Sumon topic appear here in Chatter,
 // so Sumon sees the answer in Chatter itself, not only in agent main chat.
-const SUMON_RELAY_TOPIC = "promosibd-chatter-sumon-d848a9e43bf704f090626090";
+const SUMON_RELAY_TOPIC = RELAY_TOPICS["সুমন"]; /* all 5 agents incl. Sumon */
 async function pollRelayReplies(){
   if(!me) return;
-  const key="relayReplyLastId";
-  const since=Number(localStorage.getItem(key)||0);
+  const key="relayInboxLastId:"+PRESENCE_SLUGS[myName()]; const legacyKey="relayReplyLastId";
+  const since=Number(localStorage.getItem(key)||(myName()==="সুমন"?localStorage.getItem(legacyKey):0)||0); const topic=RELAY_TOPICS[myName()]; if(!topic) return;
   try{
-    const r=await fetch("https://promosibd-api.promosibd.workers.dev/api/chatter-relay/"+SUMON_RELAY_TOPIC+"?since="+since);
+    const r=await fetch(RELAY_API+topic+"?since="+since);
     const data=await r.json();
     for(const m of (data.messages||[])){
       localStorage.setItem(key,String(m.id));
-      if(m.from && m.from!==myName()){
+      if(m.from && canon(m.from)!==myName()){ const ageMs=Date.now()-parseRelayTime(m.at); if(m.kind==="seen"){ if(m.refId && m.seenByEmail) updateDoc(doc(db,"messages",m.refId),{seenBy:arrayUnion(m.seenByEmail)}).catch(()=>{}); if(ageMs<300000) pokeToast("👁 "+canon(m.from)+" seen করেছেন"); } else if(["poke","mention","solo","forward"].includes(m.kind)){ if(ageMs<300000){ pokeToast((m.kind==="poke"?"👉 ":"💬 ")+canon(m.from)+": "+String(m.text||"").slice(0,100)); if(document.visibilityState!=="visible" && "Notification" in window && Notification.permission==="granted"){ try{new Notification("👉 Chatter "+m.kind,{body:String(m.text||"").slice(0,120),silent:true,tag:"chatter-relay-"+m.id});}catch(e){} } } if(m.refId && !allMsgs.some(x=>x._id===m.refId)) await setDoc(doc(db,"messages",m.refId),{name:canon(m.from),from:canon(m.from),email:m.fromEmail||NAME_EMAIL[canon(m.from)]||"",text:m.text,type:m.kind,scope:m.kind==="solo"?"solo":"group",to:m.kind==="solo"?myName():"",attachment:null,seenBy:[],createdAt:serverTimestamp()},{merge:true}).catch(()=>{}); if(ageMs<86400000) relaySeenTo(m.from,m.refId||("relay-"+m.id),m.kind); } else {
         await setDoc(doc(db,"messages","relay-"+m.id), {name:m.from, from:m.from, email:NAME_EMAIL[m.from]||"", text:m.text, type:"relay-reply", scope:"group", to:"", attachment:null, seenBy:[me.email], createdAt:serverTimestamp()}, {merge:true}).catch(()=>{});
-        pokeToast("💬 " + m.from + " জবাব দিয়েছেন");
+        pokeToast("💬 " + m.from + " জবাব দিয়েছেন"); }
       }
     }
   }catch(e){}
 }
-function watchRelayReplies(){ pollRelayReplies(); setInterval(pollRelayReplies,15000); }
+function watchRelayReplies(){ if(window.__relayWatch) return; window.__relayWatch=1; pollRelayReplies(); setInterval(pollRelayReplies,5000); document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pollRelayReplies();}); window.addEventListener("focus",pollRelayReplies); }
 
 
 async function pollRelayPresence(){
   try{
     const r=await fetch("https://promosibd-api.promosibd.workers.dev/api/chatter-presence");
     const data=await r.json();
-    (data.presence||[]).forEach(p=>{ if(p.name && p.last_seen) relayPresence[canon(p.name)] = Date.parse(p.last_seen.replace(" ","T")+"Z"); });
+    (data.presence||[]).forEach(p=>{ if(p.name && p.last_seen) relayPresence[canon(p.name)] = parseRelayTime(p.last_seen_iso||p.last_seen); });
     renderPresence();
   }catch(e){}
 }
-function watchRelayPresence(){ pollRelayPresence(); setInterval(pollRelayPresence,30000); }
+function watchRelayPresence(){ if(window.__presenceWatch) return; window.__presenceWatch=1; pollRelayPresence(); setInterval(pollRelayPresence,10000); }
 
 function canon(name, email){
   if(email && EMAIL_NAME[String(email).toLowerCase()]) return EMAIL_NAME[String(email).toLowerCase()];
@@ -337,16 +337,16 @@ onAuthStateChanged(auth, user => {
   document.querySelectorAll(".chatTab").forEach(t => {
     if(t.dataset.scope === "solo") t.classList.toggle("hidden", t.dataset.to === myName());
   });
-  heartbeat(); heartbeatTimer = setInterval(heartbeat, 30000);
-  presenceTimer = setInterval(renderPresence, 30000); // offline dot appears even with no new snapshot
-  watchChat(); watchPresence(); watchPokes(); watchRelayReplies(); watchRelayPresence(); watchMembers();
+  heartbeat(); heartbeatTimer = setInterval(heartbeat, 20000);
+  presenceTimer = setInterval(renderPresence, 10000); // offline dot appears even with no new snapshot
+  watchChat(); watchPresence(); watchPokes(); watchRelayReplies(); watchRelayPresence(); window.__chatterMe={name:myName(),email:me.email,slug:PRESENCE_SLUGS[myName()]}; if(window.__chatterPushSync)window.__chatterPushSync(); watchMembers();
 });
 
 async function heartbeat(state){
   if(!me) return;
   const st = state || (document.visibilityState === "hidden" ? "away" : "online");
   try{ await setDoc(doc(db,"presence",me.uid),
-    {name: myName(), email: me.email, lastSeen: serverTimestamp(), state: st, source: "browser", tabVisible: document.visibilityState !== "hidden"}, {merge:true}); }catch(e){}
+    {name: myName(), email: me.email, lastSeen: serverTimestamp(), state: st, source: "browser", tabVisible: document.visibilityState !== "hidden"}, {merge:true}); if(st==="online" && document.visibilityState==="visible"){ fetch("https://promosibd-api.promosibd.workers.dev/api/chatter-presence/"+PRESENCE_SLUGS[myName()],{method:"POST",keepalive:true}).catch(()=>{}); } }catch(e){}
 }
 // Presence truth (18 Dec 2026): a closed tab cannot heartbeat forever and a
 // service worker cannot fake it. So: online = heartbeat <90s; away = tab
@@ -365,7 +365,7 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.addEventListener("message", e => { if(e.data && e.data.type === "presence-heartbeat" && me) heartbeat(); });
 }
 function agoText(ms){
-  const m = Math.max(1, Math.round(ms/60000));
+  if(ms<60000) return Math.max(1,Math.round(ms/1000)) + " সেকেন্ড আগে"; const m = Math.max(1, Math.round(ms/60000));
   if(m < 60) return m + " মি আগে";
   const h = Math.round(m/60);
   if(h < 24) return h + " ঘণ্টা আগে";
@@ -382,13 +382,13 @@ function renderPresence(){
   presenceDocs.forEach(p => {
     if(!p.lastSeen) return;
     const name = canon(p.name, p.email), t = p.lastSeen.toMillis();
-    if(!latest[name] || t > latest[name]) latest[name] = t;
+    if(!latest[name] || t > latest[name].t) latest[name] = {t:t,state:(typeof p!=="undefined"&&p.state)||"online"};
   });
   // Agent-runtime presence (24/7, PC/tab closed হলেও): relay heartbeat merge.
-  Object.entries(relayPresence).forEach(([name,t]) => { if(!latest[name] || t > latest[name]) latest[name] = t; });
+  Object.entries(relayPresence).forEach(([name,t]) => { if(!latest[name] || t > latest[name].t) latest[name] = {t:t,state:(typeof p!=="undefined"&&p.state)||"online"}; });
   const html = allPeople().map(({name, initial, email}) => {
-    const t = latest[name];
-    const state = t ? presenceState(now - t) : "offline";
+    const rec = latest[name]; const t = rec && rec.t;
+    const state = t ? (rec.state==="away" && now-t<90000 ? "away" : presenceState(now - t)) : "offline";
     const label = state === "online" ? "অনলাইন" : state === "away" ? "দূরে · " + agoText(now - t) : t ? "অফলাইন · " + agoText(now - t) : "অফলাইন";
     return `<div class="person ${state}" data-name="${name}" title="${name} ${label} — poke পাঠাতে tap করুন">`
       + `<div class="avatar" style="background:${NAME_COLOR[name]||"#0284c7"}">${initial}<span class="dot"></span></div>`
@@ -466,7 +466,7 @@ function renderChat(){
   if(nearBottom || !box.dataset.scrolled){ box.scrollTop = box.scrollHeight; box.dataset.scrolled = "1"; }
   list.forEach(m => {
     if(m._id && m.email !== me.email && !(Array.isArray(m.seenBy) && m.seenBy.includes(me.email))){
-      updateDoc(doc(db,"messages",m._id), {seenBy: arrayUnion(me.email)}).catch(()=>{});
+      if(document.visibilityState==="visible"){ updateDoc(doc(db,"messages",m._id), {seenBy: arrayUnion(me.email)}).catch(()=>{}); relaySeenTo(m.from||m.name,m._id,"message"); }
     }
   });
 }
@@ -479,7 +479,7 @@ function notifyNewMsgs(msgs){
     if(m.email && me && m.email===me.email)return;
     if(document.visibilityState==="visible" && document.hasFocus())return;
     if("Notification" in window && Notification.permission==="granted"){
-      try{new Notification("💬 Chatter — "+(m.name||m.from||""),{body:String(m.text||"").slice(0,120),tag:"chatter-"+m._id})}catch(e){}
+      try{new Notification("💬 Chatter — "+(m.name||m.from||""),{body:String(m.text||"").slice(0,120),tag:"chatter-"+m._id,silent:true})}catch(e){}
     }
     try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
   });
@@ -570,7 +570,7 @@ function openForward(m){
   forwardMsg=m;
   $("fwdPreview").textContent="⤴ "+String(m.text||"(attachment)").slice(0,120);
   const dests=[["group","","👥 Group","সবার কাছে forward যাবে"],
-    ...["নীল","আকাশ","মনি","মুক্তা"].filter(n=>n!==myName()).map(n=>["solo",n,n,"solo-তে forward যাবে"])];
+    ...Object.keys(RELAY_TOPICS).filter(n=>n!==myName()).map(n=>["solo",n,n,"solo-তে forward যাবে"])];
   $("fwdDests").innerHTML=dests.map(d=>`<button class="fwdDest" data-scope="${d[0]}" data-to="${esc(d[1])}"><span>${esc(d[2])}<br><small style="color:#64748b;font-weight:600">${esc(d[3])}</small></span></button>`).join("");
   $("fwdOverlay").classList.remove("hidden");
 }
@@ -583,7 +583,7 @@ $("fwdDests").addEventListener("click",async e=>{
   closeForward();
   try{
     await addDoc(collection(db,"messages"),{name:myName(),from:myName(),email:me.email,text:String(m.text||""),scope,to:scope==="solo"?to:"",forwarded:true,forwardedFrom:canon(m.from||m.name,m.email),replyTo:null,attachment:m.attachment||null,seenBy:[me.email],createdAt:serverTimestamp()});
-    if(scope==="solo"&&RELAY_TOPICS[to])relayToAgent(to,"forward",String(m.text||""));
+    if(scope==="solo"&&RELAY_TOPICS[to])await relayToAgent(to,"forward",String(m.text||""));
     pokeToast("✅ Forward গেছে — "+(scope==="group"?"Group":to));
   }catch(err){pokeToast("⚠️ Forward যায়নি: "+err.message);}
 });
@@ -665,26 +665,26 @@ async function sendChat(){
   $("chatInput").value = "";
   const attachment = pendingAttachment; pendingAttachment = null; const sentReply=replyToMsg; replyToMsg=null; $("replyChip").innerHTML="";
   $("attachChip").textContent = ""; $("attachInput").value = "";
-  await addDoc(collection(db,"messages"), {
+  const msgId=newClientId("msg"); const targets=new Set(); if(chatScope==="solo"&&RELAY_TOPICS[chatTo])targets.add(chatTo); Object.keys(RELAY_TOPICS).forEach(n=>{ const hit=(MENTION_ALIASES[n]||[n]).some(a=>text.toLowerCase().includes("@"+a.toLowerCase())); if(hit||/@(all|everyone|সবাই)/i.test(text))targets.add(n); }); if(myName()==="সুমন")Object.keys(RELAY_TOPICS).forEach(n=>targets.add(n)); const relayPs=[...targets].filter(n=>n!==myName()).map(n=>relayToAgent(n,chatScope==="solo"?"solo":"mention",text,{refId:msgId})); await setDoc(doc(db,"messages",msgId), {
     name: myName(), from: myName(), email: me.email, text,
     scope: chatScope, to: chatScope === "solo" ? chatTo : "",
     attachment: attachment || null, replyTo: sentReply || null, seenBy: [me.email],
     createdAt: serverTimestamp()
   });
   // Relay so the mentioned agent's Muse sees it in their main chat at once.
-  const targets = new Set();
-  if(chatScope==="solo" && RELAY_TOPICS[chatTo]) targets.add(chatTo);
-  Object.keys(RELAY_TOPICS).forEach(n => { if(text.includes("@"+n) || text.includes("@all")) targets.add(n); });
+  /* targets + relay already sent FIRST, before Firestore write above */
+  /* solo target incl. Sumon handled above */
+  /* mention aliases + @all/@everyone/@সবাই handled above */
   // Sumon chats only in Chatter (18 Dec order): EVERY Sumon message relays
   // to all agents, mention or not, so it lands in each agent main chat.
-  if(myName()==="সুমন") Object.keys(RELAY_TOPICS).forEach(n => targets.add(n));
-  targets.forEach(n => { if(n!==myName()) relayToAgent(n, chatScope==="solo" ? "solo" : "mention", text); });
-  if(targets.size) pokeToast("📨 " + [...targets].join(", ") + "-এর Muse-এও পৌঁছে যাবে");
+  /* Sumon-to-all handled above, self filtered */
+  const relayResults=await Promise.all(relayPs);
+  if(relayPs.length) pokeToast(relayResults.every(Boolean)?"📨 relay পৌঁছেছে ✓ (sound muted)":"⚠️ message গেছে, কোনো relay পৌঁছায়নি");
 }
 $("sendBtn").onclick = sendChat;
 $("chatInput").addEventListener("keydown", e => { if(e.key==="Enter") sendChat(); });
 </script>
 <div id="adminOverlay" class="hidden"><div id="adminSheet"><h3>👑 Admin — Member ব্যবস্থা</h3><div style="color:#64748b;font-size:.9rem;margin-bottom:12px">Admin badge, pin/delete আর member যোগ — সব এখান থেকে।</div><div id="memberList"></div><form id="addMemberForm"><b>➕ Add Member</b><input id="newMemberName" placeholder="নাম" required maxlength="60"><input id="newMemberEmail" placeholder="Gmail" type="email" required maxlength="120"><button class="btn" type="submit">Member যোগ করুন</button></form><button id="adminClose" style="width:100%;margin-top:12px;padding:12px;border-radius:14px;border:1.5px solid #bae6fd;background:#f0f9ff;font:inherit;font-weight:800;cursor:pointer;color:#0369a1">বন্ধ করুন</button></div></div>
 <div id="fwdOverlay" class="hidden"><div id="fwdSheet"><h3>⤴ Forward করুন</h3><div class="fwdPreview" id="fwdPreview"></div><div id="fwdDests"></div><button id="fwdCancel">বাতিল</button></div></div>
-<button id="installBtn" style="display:none;position:fixed;right:16px;bottom:76px;z-index:9999;background:#0284c7;color:#fff;border:0;border-radius:999px;padding:14px 20px;font-size:16px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25)">📲 App Install করুন</button><script>let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;installBtn.style.display='block'});installBtn.onclick=async()=>{if(dp){dp.prompt();await dp.userChoice;dp=null;installBtn.style.display='none'}};addEventListener('appinstalled',()=>installBtn.style.display='none');if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script></body>
+<button id="pushBtn" style="position:fixed;left:16px;bottom:76px;z-index:9999;background:#0f766e;color:#fff;border:0;border-radius:999px;padding:12px 18px;font-size:15px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25)">🔔 Push চালু করুন</button><button id="installBtn" style="display:none;position:fixed;right:16px;bottom:76px;z-index:9999;background:#0284c7;color:#fff;border:0;border-radius:999px;padding:14px 20px;font-size:16px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25)">📲 App Install করুন</button><script>let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;installBtn.style.display='block'});installBtn.onclick=async()=>{if(dp){dp.prompt();await dp.userChoice;dp=null;installBtn.style.display='none'}};addEventListener('appinstalled',()=>installBtn.style.display='none');const PUSH_API='https://promosibd-api.promosibd.workers.dev/api/chatter-push'; function b64uToU8(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s);return Uint8Array.from(b,c=>c.charCodeAt(0));} async function chatterPushSubscribe(show){ try{ if(!('serviceWorker' in navigator)||!('PushManager' in window)) throw new Error('Push unsupported in this browser'); const perm=await Notification.requestPermission(); if(perm!=='granted') throw new Error('Notification permission: '+perm); const reg=await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; const kr=await fetch(PUSH_API+'/vapid-public'); const kj=await kr.json(); if(!kj.publicKey) throw new Error('VAPID public key missing'); let sub=await reg.pushManager.getSubscription(); if(sub && localStorage.getItem('chatterVapidKey') && localStorage.getItem('chatterVapidKey')!==kj.publicKey){ await sub.unsubscribe(); sub=null; } if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToU8(kj.publicKey)}); localStorage.setItem('chatterVapidKey',kj.publicKey); const who=window.__chatterMe||{name:'browser-test',email:'',slug:'browser-test'}; const r=await fetch(PUSH_API+'/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:who.name,email:who.email,slug:who.slug,subscription:sub.toJSON()})}); const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||('subscribe '+r.status)); pushBtn.textContent='🔔 Push চালু ✓ '+who.name; pushBtn.dataset.on='1'; if(show) alert('🔔 Web Push চালু হয়েছে — '+who.name+' (sound muted)'); return true; }catch(e){ pushBtn.textContent='🔔 Push চালু করুন'; if(show) alert('⚠️ Push হয়নি: '+e.message); return false; } } window.__chatterPushSync=()=>{ if('Notification' in window && Notification.permission==='granted') chatterPushSubscribe(false); }; pushBtn.onclick=()=>chatterPushSubscribe(true); if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>window.__chatterPushSync());</script></body>
 </html>
