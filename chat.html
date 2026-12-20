@@ -112,7 +112,7 @@ a{color:var(--dark);word-break:break-all}
     🌸 মুক্তা — bdbiyeshadi@gmail.com
   </div>
   <button class="btn" id="signInBtn">Google দিয়ে Sign In</button>
-  <div id="err"></div><div id="verStamp" style="margin-top:14px;font-size:12px;color:#64748b">Chatter login v3 · 20 Dec 2026 · PWA app install</div><div id="webviewWarn" style="display:none;margin-top:10px;background:#fef3c7;border:1px solid #f59e0b;border-radius:12px;padding:10px;font-size:14px">⚠️ আপনি app-এর ভিতরের browser-এ আছেন, Google এখানে login আটকায়। উপরের ⋮ menu থেকে <b>Chrome-এ খুলুন / Open in Chrome</b> চাপুন, তারপর login করুন।</div>
+  <div id="err"></div><div id="verStamp" style="margin-top:14px;font-size:12px;color:#64748b">Chatter login v4 · 20 Dec 2026 · popup login (আগের চলা পথ) · PWA</div><div id="webviewWarn" style="display:none;margin-top:10px;background:#fef3c7;border:1px solid #f59e0b;border-radius:12px;padding:10px;font-size:14px">⚠️ আপনি app-এর ভিতরের browser-এ আছেন, Google এখানে login আটকায়। উপরের ⋮ menu থেকে <b>Chrome-এ খুলুন / Open in Chrome</b> চাপুন, তারপর login করুন।</div>
 </div>
 
 <div id="appBox" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
@@ -150,7 +150,7 @@ a{color:var(--dark);word-break:break-all}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, addDoc, doc, updateDoc, onSnapshot, query, orderBy, serverTimestamp, setDoc, arrayUnion, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // Same Firebase project + same "messages" collection as Task Handler,
@@ -311,13 +311,11 @@ function banglaErr(e){
   if (/disallowed|useragent/i.test(c)) return "App-এর ভিতরের browser-এ Google login হয় না। Chrome-এ খুলে login করুন।";
   return "Sign in হয়নি। আবার চাপুন। (" + ((e&&e.code)||"unknown") + ")";
 }
-$("err").textContent = "Login check হচ্ছে…";
-getRedirectResult(auth).then(r => { if(!r) $("err").textContent=""; }).catch(e => { $("err").textContent = banglaErr(e); });
 $("signInBtn").onclick = async () => {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
-  $("err").textContent = "Google-এ নিয়ে যাচ্ছি… account বেছে নিন, আবার Chatter-এ ফিরে আসবেন।";
-  try { await signInWithRedirect(auth, provider); }
+  $("err").textContent = "Google popup খুলছে… account বেছে নিন।";
+  try { await signInWithPopup(auth, provider); $("err").textContent=""; }
   catch(e){ $("err").textContent = banglaErr(e); }
 };
 
