@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Chatter — Product of promosibd</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><title>Chatter — Product of promosibd</title>
 <meta name="theme-color" content="#0284c7">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -112,7 +112,7 @@ a{color:var(--dark);word-break:break-all}
     🌸 মুক্তা — bdbiyeshadi@gmail.com
   </div>
   <button class="btn" id="signInBtn">Google দিয়ে Sign In</button>
-  <div id="err"></div>
+  <div id="err"></div><div id="verStamp" style="margin-top:14px;font-size:12px;color:#64748b">Chatter login v2 · 20 Dec 2026 19:00 · redirect login</div><div id="webviewWarn" style="display:none;margin-top:10px;background:#fef3c7;border:1px solid #f59e0b;border-radius:12px;padding:10px;font-size:14px">⚠️ আপনি app-এর ভিতরের browser-এ আছেন, Google এখানে login আটকায়। উপরের ⋮ menu থেকে <b>Chrome-এ খুলুন / Open in Chrome</b> চাপুন, তারপর login করুন।</div>
 </div>
 
 <div id="appBox" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
@@ -150,7 +150,7 @@ a{color:var(--dark);word-break:break-all}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, addDoc, doc, updateDoc, onSnapshot, query, orderBy, serverTimestamp, setDoc, arrayUnion, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // Same Firebase project + same "messages" collection as Task Handler,
@@ -300,21 +300,25 @@ const myName = () => canon(me.displayName, me.email) || me.displayName || me.ema
 
 // Mobile browsers block/close Firebase popups (auth/popup-closed-by-user),
 // so phones use full-page redirect; desktop keeps popup, with redirect fallback.
-const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.matchMedia("(pointer: coarse)").matches;
-getRedirectResult(auth).catch(e => { $("err").textContent = "Sign in হয়নি: " + e.message; });
+// v2 (20 Dec 2026): সবসময় redirect — popup mobile/webview-তে বন্ধ হয়।
+const inWebView = /; wv\)|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent);
+if (inWebView) $("webviewWarn").style.display = "block";
+function banglaErr(e){
+  const c = (e && (e.code||"")) + " " + (e && (e.message||""));
+  if (/unauthorized-domain/i.test(c)) return "এই website-এর domain Firebase-এ অনুমোদিত নয় (mnafsarsumon.github.io যোগ করতে হবে)। নীলকে জানান।";
+  if (/popup-closed|cancelled/i.test(c)) return "Login window বন্ধ হয়ে গেছে। আবার চাপুন, Google page-এ account বেছে নিন।";
+  if (/network/i.test(c)) return "Internet সমস্যা। connection দেখে আবার চাপুন।";
+  if (/disallowed|useragent/i.test(c)) return "App-এর ভিতরের browser-এ Google login হয় না। Chrome-এ খুলে login করুন।";
+  return "Sign in হয়নি। আবার চাপুন। (" + ((e&&e.code)||"unknown") + ")";
+}
+$("err").textContent = "Login check হচ্ছে…";
+getRedirectResult(auth).then(r => { if(!r) $("err").textContent=""; }).catch(e => { $("err").textContent = banglaErr(e); });
 $("signInBtn").onclick = async () => {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
-  $("err").textContent = "";
-  try {
-    if (isMobile) { await signInWithRedirect(auth, provider); return; }
-    await signInWithPopup(auth, provider);
-  } catch(e){
-    if (e && /popup|blocked|cancelled/i.test(e.code || e.message || "")) {
-      try { await signInWithRedirect(auth, provider); return; } catch(e2){ e = e2; }
-    }
-    $("err").textContent = "Sign in হয়নি: " + e.message;
-  }
+  $("err").textContent = "Google-এ নিয়ে যাচ্ছি… account বেছে নিন, আবার Chatter-এ ফিরে আসবেন।";
+  try { await signInWithRedirect(auth, provider); }
+  catch(e){ $("err").textContent = banglaErr(e); }
 };
 
 onAuthStateChanged(auth, user => {
