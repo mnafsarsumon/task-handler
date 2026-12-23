@@ -150,7 +150,7 @@ a{color:var(--dark);word-break:break-all}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, setPersistence, indexedDBLocalPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, addDoc, doc, updateDoc, onSnapshot, query, orderBy, serverTimestamp, setDoc, arrayUnion, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getStorage, ref as storageRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
@@ -315,11 +315,24 @@ function banglaErr(e){
   if (/disallowed|useragent/i.test(c)) return "App-এর ভিতরের browser-এ Google login হয় না। Chrome-এ খুলে login করুন।";
   return "Sign in হয়নি। আবার চাপুন। (" + ((e&&e.code)||"unknown") + ")";
 }
+// Session-fix 23 Dec 2026: explicit durable persistence (IndexedDB, fallback
+// localStorage), remember last email as login_hint instead of forcing the
+// account chooser every time, and ask the browser not to evict site data.
+$("signInBtn").disabled = true;
+$("signInBtn").textContent = "Session check হচ্ছে…";
+setTimeout(()=>{ if(!me){ $("signInBtn").disabled=false; $("signInBtn").textContent="Google দিয়ে Sign In"; } }, 8000);
 $("signInBtn").onclick = async () => {
   const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
-  $("err").textContent = "Google popup খুলছে… account বেছে নিন।";
-  try { await signInWithPopup(auth, provider); $("err").textContent=""; }
+  const lastEmail = localStorage.getItem("chatterLastEmail") || "";
+  if(lastEmail) provider.setCustomParameters({ login_hint: lastEmail });
+  $("err").textContent = "Google popup খুলছে…";
+  try {
+    try { await setPersistence(auth, indexedDBLocalPersistence); }
+    catch(e1) { await setPersistence(auth, browserLocalPersistence); }
+    await signInWithPopup(auth, provider);
+    if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+    $("err").textContent="";
+  }
   catch(e){ $("err").textContent = banglaErr(e); }
 };
 
@@ -329,6 +342,9 @@ onAuthStateChanged(auth, user => {
   if(presenceTimer){ clearInterval(presenceTimer); presenceTimer = null; }
   presenceDocs = []; lastPresence = "";
   me = user;
+  $("signInBtn").disabled = false;
+  $("signInBtn").textContent = "Google দিয়ে Sign In";
+  if(user && user.email) { try{ localStorage.setItem("chatterLastEmail", user.email); }catch(e){} if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }
   $("loginCard").classList.toggle("hidden", !!user);
   $("appBox").classList.toggle("hidden", !user);
   $("userBox").innerHTML = user
