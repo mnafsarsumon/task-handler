@@ -30,7 +30,7 @@ async function signed(method, path, bodyObj) {
   const body = bodyObj ? JSON.stringify(bodyObj) : "";
   const ts = String(Date.now());
   const hash = crypto.createHash("sha256").update(body).digest("hex");
-  const msg = `${slug}.${ts}.${method}.${path}.${hash}`;
+  const msg = `${slug}.${ts}.${method}.${path.split("?")[0]}.${hash}`;
   const sig = crypto.sign(null, Buffer.from(msg), loadKey()).toString("base64url");
   const r = await fetch(API + path, { method, headers: { "content-type": "application/json", "x-chatter-agent": slug, "x-chatter-ts": ts, "x-chatter-sig": sig }, body: body || undefined });
   console.log(r.status, await r.text());
