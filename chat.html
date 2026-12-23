@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><title>Chatter — Product of promosibd</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><title>Chatter — Product of promosibd</title><!-- colored-seen v20261223-1853 -->
 <meta name="theme-color" content="#0284c7">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -55,9 +55,9 @@ main{flex:1;max-width:900px;width:100%;margin:auto;padding:8px 12px;display:flex
 .msg time{font-size:.72rem;color:var(--muted);display:block;margin-top:3px}
 .msg img.att{max-width:100%;border-radius:12px;margin-top:6px;display:block}
 .chatEmpty{color:var(--muted);text-align:center;padding:24px 8px}
-.star{font-weight:800;font-size:.78rem;letter-spacing:.02em}
-.star.dim{color:#a8c5d4;font-weight:600}
-.st-S{color:#0284c7}.st-N{color:var(--blue)}.st-A{color:var(--purple)}.st-Mo{color:var(--green)}.st-Mu{color:var(--pink)}
+.star{font-weight:900;font-size:.82rem;letter-spacing:.02em;display:inline-block;padding:1px 6px;border-radius:999px;background:#fff;border:1.5px solid currentColor;margin-left:2px}
+.star.dim{color:#94a3b8;font-weight:700;opacity:.55;background:transparent}
+.st-S{color:#0284c7;background:#e0f2fe}.st-N{color:#1d4ed8;background:#dbeafe}.st-A{color:#7c3aed;background:#ede9fe}.st-Mo{color:#4d7c0f;background:#ecfccb}.st-Mu{color:#db2777;background:#fce7f3}
 .chatTools{flex:none;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
 .mentionBtn,.toolBtn{border:1.5px solid var(--line);background:#fff;color:var(--dark);padding:6px 12px;border-radius:999px;font-weight:700;cursor:pointer;font:inherit;font-size:.9rem}
 .toolBtn{background:var(--light)}
@@ -137,7 +137,7 @@ a{color:var(--dark);word-break:break-all}
       <button class="mentionBtn" data-mention="মনি">@মনি</button>
       <button class="mentionBtn" data-mention="মুক্তা">@মুক্তা</button>
       <button class="toolBtn" id="attachBtn">📎 Attachment</button>
-      <input type="file" id="attachInput" class="hidden">
+      <input type="file" id="attachInput" class="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,image/*,audio/*,video/mp4">
       <button class="toolBtn" id="voiceBtn">🎤 Voice</button>
     </div>
     <div id="attachChip"></div>
@@ -152,6 +152,7 @@ a{color:var(--dark);word-break:break-all}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, addDoc, doc, updateDoc, onSnapshot, query, orderBy, serverTimestamp, setDoc, arrayUnion, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getStorage, ref as storageRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
 // Same Firebase project + same "messages" collection as Task Handler,
 // so this chat and the Task Handler chat are one and the same conversation.
@@ -159,6 +160,7 @@ const firebaseConfig = {"apiKey":"AIzaSyCXUAd-84SbqqyszFazqXFoOWuWZJaxaJ0","auth
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const storage = getStorage(app);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let me = null, unsubs = [], heartbeatTimer = null, presenceTimer = null, presenceDocs = [], lastPresence = "", relayPresence = {};
@@ -170,7 +172,9 @@ const EMAIL_NAME = {
   "promosibd@gmail.com":"নীল",
   "grihosto@gmail.com":"আকাশ",
   "eshikash@gmail.com":"মনি",
-  "bdbiyeshadi@gmail.com":"মুক্তা"
+  "bdbiyeshadi@gmail.com":"মুক্তা",
+  "grihosto2025@gmail.com":"আকাশ",
+  "bokabaksho.bangla@gmail.com":"মুক্তা"
 };
 const NAME_COLOR = {"সুমন":"#0284c7","নীল":"#2563eb","আকাশ":"#7c3aed","মনি":"#65a30d","মুক্তা":"#db2777"};
 const PEOPLE = [["সুমন","স"],["নীল","ন"],["আকাশ","আ"],["মনি","ম"],["মুক্তা","মু"]];
@@ -266,8 +270,8 @@ async function pollRelayReplies(){
     const data=await r.json();
     for(const m of (data.messages||[])){
       localStorage.setItem(key,String(m.id));
-      if(m.from && canon(m.from)!==myName()){ const ageMs=Date.now()-parseRelayTime(m.at); if(m.kind==="seen"){ if(m.refId && m.seenByEmail) updateDoc(doc(db,"messages",m.refId),{seenBy:arrayUnion(m.seenByEmail)}).catch(()=>{}); if(ageMs<300000) pokeToast("👁 "+canon(m.from)+" seen করেছেন"); } else if(["poke","mention","solo","forward"].includes(m.kind)){ if(ageMs<300000){ pokeToast((m.kind==="poke"?"👉 ":"💬 ")+canon(m.from)+": "+String(m.text||"").slice(0,100)); if(document.visibilityState!=="visible" && "Notification" in window && Notification.permission==="granted"){ try{new Notification("👉 Chatter "+m.kind,{body:String(m.text||"").slice(0,120),silent:true,tag:"chatter-relay-"+m.id});}catch(e){} } } if(m.refId && !allMsgs.some(x=>x._id===m.refId)) await setDoc(doc(db,"messages",m.refId),{name:canon(m.from),from:canon(m.from),email:m.fromEmail||NAME_EMAIL[canon(m.from)]||"",text:m.text,type:m.kind,scope:m.kind==="solo"?"solo":"group",to:m.kind==="solo"?myName():"",attachment:null,seenBy:[],createdAt:serverTimestamp()},{merge:true}).catch(()=>{}); if(ageMs<86400000) relaySeenTo(m.from,m.refId||("relay-"+m.id),m.kind); } else {
-        await setDoc(doc(db,"messages","relay-"+m.id), {name:m.from, from:m.from, email:NAME_EMAIL[m.from]||"", text:m.text, type:"relay-reply", scope:"group", to:"", attachment:null, seenBy:[me.email], createdAt:serverTimestamp()}, {merge:true}).catch(()=>{});
+      if(m.from && canon(m.from)!==myName()){ const ageMs=Date.now()-parseRelayTime(m.at); if(m.kind==="seen"){ if(m.refId && (m.seenByEmail||NAME_EMAIL[canon(m.from)])){ m.seenByEmail=m.seenByEmail||NAME_EMAIL[canon(m.from)]; const lm=allMsgs.find(x=>x._id===m.refId); if(lm){ lm.seenBy=Array.from(new Set([...(Array.isArray(lm.seenBy)?lm.seenBy:[]),m.seenByEmail])); lastRenderSig=""; renderChat(); } updateDoc(doc(db,"messages",m.refId),{seenBy:arrayUnion(m.seenByEmail)}).catch(()=>{}); } if(ageMs<300000) pokeToast("👁 "+canon(m.from)+" seen করেছেন"); } else if(["poke","mention","solo","forward"].includes(m.kind)){ if(ageMs<300000){ pokeToast((m.kind==="poke"?"👉 ":"💬 ")+canon(m.from)+": "+String(m.text||"").slice(0,100)); if(document.visibilityState!=="visible" && "Notification" in window && Notification.permission==="granted"){ try{new Notification("👉 Chatter "+m.kind,{body:String(m.text||"").slice(0,120),silent:true,tag:"chatter-relay-"+m.id});}catch(e){} } } if(m.refId && !allMsgs.some(x=>x._id===m.refId)) await setDoc(doc(db,"messages",m.refId),{name:canon(m.from),from:canon(m.from),email:m.fromEmail||NAME_EMAIL[canon(m.from)]||"",text:m.text,type:m.kind,scope:m.kind==="solo"?"solo":"group",to:m.kind==="solo"?myName():"",attachment:null,seenBy:[],createdAt:serverTimestamp()},{merge:true}).catch(()=>{}); if(ageMs<86400000) relaySeenTo(m.from,m.refId||("relay-"+m.id),m.kind); } else {
+        if(m.refId){ const se=m.seenByEmail||NAME_EMAIL[canon(m.from)]||""; if(se){ const lm=allMsgs.find(x=>x._id===m.refId); if(lm){ lm.seenBy=Array.from(new Set([...(Array.isArray(lm.seenBy)?lm.seenBy:[]),se])); lastRenderSig=""; } updateDoc(doc(db,"messages",m.refId),{seenBy:arrayUnion(se)}).catch(()=>{}); } } await setDoc(doc(db,"messages","relay-"+m.id), {name:m.from, from:m.from, email:NAME_EMAIL[canon(m.from)]||"", text:m.text, type:"relay-reply", scope:"group", to:"", attachment:null, seenBy:[me.email,...(NAME_EMAIL[canon(m.from)]?[NAME_EMAIL[canon(m.from)]]:[])], createdAt:serverTimestamp()}, {merge:true}).catch(()=>{});
         pokeToast("💬 " + m.from + " জবাব দিয়েছেন"); }
       }
     }
@@ -423,10 +427,11 @@ function inView(m, mine, scope, to){
   return (from === mine && dest === to) || (from === to && dest === mine);
 }
 function starsHtml(m){
-  const seenBy = Array.isArray(m.seenBy) ? m.seenBy.map(e=>String(e).toLowerCase()) : [];
+  const seenBy = Array.isArray(m.seenBy) ? m.seenBy.map(e=>String(e).trim().toLowerCase()) : [];
+  const seenNames = new Set(seenBy.map(e=>canon("",e)));
   return " " + STARS.map(([name, short, email]) => {
-    const seen = seenBy.includes(email);
-    return `<span class="star ${seen ? "st-"+short : "dim"}" title="${name} ${seen ? "seen" : "not seen yet"}">★${short}</span>`;
+    const seen = seenBy.includes(email) || seenNames.has(name);
+    return `<span class="star ${seen ? "st-"+short : "dim"}" title="${name} ${seen ? "seen ✓" : "not seen yet"}">★${short}</span>`;
   }).join(" ");
 }
 function renderChat(){
@@ -445,7 +450,7 @@ function renderChat(){
   // Skip re-render when nothing in this view actually changed — no flicker.
   const sig = chatScope + "|" + chatTo + "|" + (iAmAdmin()?"A":"-") + "|" +
     memberDocs.map(m=>normEmail(m.email)+(m.admin?"*":"")).join(";") + "|" + list.map(m =>
-    m._id + ":" + (Array.isArray(m.seenBy) ? m.seenBy.length : 0) + (m.pinned?"P":"") + (m.deleted?"D":"") + ":" + (m.createdAt ? m.createdAt.toMillis() : 0)).join(",");
+    m._id + ":" + (Array.isArray(m.seenBy) ? m.seenBy.map(e=>String(e).toLowerCase()).sort().join("+") : "") + (m.pinned?"P":"") + (m.deleted?"D":"") + ":" + (m.createdAt ? m.createdAt.toMillis() : 0)).join(",");
   renderPinnedBar(list);
   if(sig === lastRenderSig) return;
   lastRenderSig = sig;
@@ -455,12 +460,14 @@ function renderChat(){
     const time = m.createdAt ? m.createdAt.toDate().toLocaleString("bn-BD") : "এখনই";
     const from = canon(m.from || m.name, m.email);
     let att = "";
-    if(m.attachment && m.attachment.data){
+    if(m.attachment && (m.attachment.url || m.attachment.data)){
+      const href = m.attachment.url || m.attachment.data;
+      const sizeTxt = m.attachment.size ? " (" + (m.attachment.size>=1048576 ? (m.attachment.size/1048576).toFixed(1)+"MB" : Math.round(m.attachment.size/1024)+"KB") + ")" : "";
       att = String(m.attachment.type||"").startsWith("image/")
-        ? `<img class="att" src="${m.attachment.data}" alt="${esc(m.attachment.name)}"><a href="${m.attachment.data}" download="${esc(m.attachment.name)}">⬇ ${esc(m.attachment.name)}</a>`
-        : `<br><a href="${m.attachment.data}" download="${esc(m.attachment.name)}">📎 ⬇ ${esc(m.attachment.name)}</a>`;
+        ? `<br><img class="att" src="${esc(href)}" alt="${esc(m.attachment.name)}"><br><a href="${esc(href)}" target="_blank" rel="noopener" download="${esc(m.attachment.name)}">⬇ ${esc(m.attachment.name)}${sizeTxt}</a>`
+        : `<br><a href="${esc(href)}" target="_blank" rel="noopener" download="${esc(m.attachment.name)}">📎 ⬇ ${esc(m.attachment.name)}${sizeTxt}</a>`;
     }
-    const stars = m.email === me.email ? starsHtml(m) : "";
+    const stars = starsHtml(m);
     const quote=m.replyTo?`<div class="replyQuote">↩ ${esc(m.replyTo.from||"")}: ${esc(String(m.replyTo.text||"").slice(0,140))}</div>`:"";const fwd=m.forwarded?`<div class="replyQuote">➦ Forwarded</div>`:"";return `<div class="msgWrap ${m.email===me.email?"me":""}"><span class="msgSide"><button class="sideAct sideReply" data-act="reply" data-id="${m._id}" title="Reply" aria-label="Reply"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 7 7v3"/></svg></button><button class="sideAct sideForward" data-act="forward" data-id="${m._id}" title="Forward" aria-label="Forward"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9h-9a7 7 0 0 0-7 7v3"/></svg></button><span class="dots"><button class="msgAct" data-act="dots" data-id="${m._id}" title="More" aria-label="More">⋮</button><span class="dotsMenu" hidden><button data-act="reply" data-id="${m._id}"><span class="menuIco menuReply"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 7 7v3"/></svg></span>Reply</button><button data-act="forward" data-id="${m._id}"><span class="menuIco menuForward"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9h-9a7 7 0 0 0-7 7v3"/></svg></span>Forward</button><button data-act="attach" data-id="${m._id}">📎 Attachment</button>${iAmAdmin()?`<button data-act="pin" data-id="${m._id}">📌 ${m.pinned?"Unpin":"Pin"}</button><button data-act="del" data-id="${m._id}" class="danger">🗑 Delete</button>`:""}</span></span></span><div class="msg ${m.email===me.email?"me":""} ${m.pinned?"pinned":""}"><b style="color:${NAME_COLOR[from]||"#0284c7"}">${esc(from)}</b>${adminBadge(m.email)}${m.pinned?' <span class="pinMark">📌 Pinned</span>':""}<br>${fwd}${quote}${m.deleted?"<i>🚫 এই message Admin delete করেছেন</i>":esc(m.text)}${m.deleted?"":att}<time>${esc(time)}${stars}</time></div></div>`;
   }).join("") : `<div class="chatEmpty">${chatScope==="solo" ? esc(chatTo) + "-এর সঙ্গে এখনো solo message নেই। নিচে লিখে পাঠান।" : "এখনো group message নেই। নিচে লিখে পাঠান।"}</div>`;
   if(nearBottom || !box.dataset.scrolled){ box.scrollTop = box.scrollHeight; box.dataset.scrolled = "1"; }
@@ -502,21 +509,43 @@ document.querySelectorAll(".mentionBtn").forEach(b => {
   };
 });
 $("attachBtn").onclick = () => $("attachInput").click();
+const ATTACH_MAX = 25*1024*1024;
+const ATTACH_OK = /^(application\/(pdf|msword|vnd\.openxmlformats-officedocument\..*|vnd\.ms-excel|vnd\.ms-powerpoint|zip|x-zip-compressed)|text\/(plain|csv)|image\/|audio\/|video\/mp4)/;
 $("attachInput").onchange = () => {
   const f = $("attachInput").files[0]; if(!f) return;
-  if(f.size >= 700*1024){
+  if(f.size > ATTACH_MAX){
     pendingAttachment = null; $("attachChip").textContent = "";
-    alert("⚠️ File বড় (" + Math.round(f.size/1024) + "KB) — 700KB-এর নিচের file দিন, বড় file Drive link করে পাঠান।");
+    alert("⚠️ File বড় (" + (f.size/1048576).toFixed(1) + "MB) — সর্বোচ্চ 25MB। বড় file Drive link করে পাঠান।");
     $("attachInput").value = ""; return;
   }
-  const r = new FileReader();
-  r.onload = () => {
-    pendingAttachment = {name:f.name, type:f.type, data:r.result};
-    $("attachChip").innerHTML = "📎 " + esc(f.name) + ' <button class="mentionBtn" id="attachRemove">✕ বাদ</button>';
-    $("attachRemove").onclick = () => { pendingAttachment = null; $("attachChip").textContent=""; $("attachInput").value=""; };
-  };
-  r.readAsDataURL(f);
+  if(f.type && !ATTACH_OK.test(f.type) && !/\.(pdf|docx?|xlsx?|pptx?|txt|csv|zip)$/i.test(f.name)){
+    pendingAttachment = null; $("attachChip").textContent = "";
+    alert("⚠️ এই file type চলবে না — PDF/Word/Excel/PowerPoint/image/audio/mp4/zip দিন।");
+    $("attachInput").value = ""; return;
+  }
+  pendingAttachment = {file:f, name:f.name, type:f.type||"application/octet-stream", size:f.size};
+  $("attachChip").innerHTML = "📎 " + esc(f.name) + " (" + (f.size>=1048576?(f.size/1048576).toFixed(1)+"MB":Math.round(f.size/1024)+"KB") + ') <button class="mentionBtn" id="attachRemove">✕ বাদ</button>';
+  $("attachRemove").onclick = () => { pendingAttachment = null; $("attachChip").textContent=""; $("attachInput").value=""; };
 };
+async function uploadAttachment(att){
+  // Firebase Storage first (large file); <=700KB fallback: base64 in Firestore (old route)
+  const safe = att.name.replace(/[^\w.\-\u0980-\u09FF ]+/g,"_").slice(0,120);
+  const path = "chatter-attachments/" + (me.uid||"anon") + "/" + Date.now() + "-" + safe;
+  try{
+    const task = uploadBytesResumable(storageRef(storage, path), att.file, {contentType: att.type});
+    await new Promise((res,rej)=>task.on("state_changed",
+      snap=>{ const pc=Math.round(snap.bytesTransferred/snap.totalBytes*100); $("attachChip").textContent="📎 Upload হচ্ছে… "+pc+"% — "+att.name; },
+      rej, res));
+    const url = await getDownloadURL(task.snapshot.ref);
+    return {name:att.name, type:att.type, size:att.size, url, path};
+  }catch(e){
+    if(att.size < 700*1024){
+      const data = await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(att.file); });
+      return {name:att.name, type:att.type, size:att.size, data};
+    }
+    throw new Error("Storage upload হয়নি ("+(e.code||e.message)+") — Firebase Storage rules চালু লাগবে, নীলকে জানান। File পাঠানো হয়নি।");
+  }
+}
 $("voiceBtn").onclick = () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if(!SR){ alert("🎤 এই browser-এ voice input নেই — Chrome-এ খুলুন।"); return; }
@@ -583,7 +612,7 @@ $("fwdDests").addEventListener("click",async e=>{
   closeForward();
   try{
     await addDoc(collection(db,"messages"),{name:myName(),from:myName(),email:me.email,text:String(m.text||""),scope,to:scope==="solo"?to:"",forwarded:true,forwardedFrom:canon(m.from||m.name,m.email),replyTo:null,attachment:m.attachment||null,seenBy:[me.email],createdAt:serverTimestamp()});
-    if(scope==="solo"&&RELAY_TOPICS[to])await relayToAgent(to,"forward",String(m.text||""));
+    if(scope==="solo"&&RELAY_TOPICS[to]){ const fa=m.attachment; const fl=fa?"\n📎 Attachment: "+fa.name+" ("+(fa.type||"file")+")"+(fa.url?"\n"+fa.url:" (Chatter-এ আছে)"):""; await relayToAgent(to,"forward",(String(m.text||"").slice(0,Math.max(0,780-fl.length))+fl),{attachment:fa?{name:fa.name,type:fa.type,size:fa.size||0,url:fa.url||"",path:fa.path||""}:null}); }
     pokeToast("✅ Forward গেছে — "+(scope==="group"?"Group":to));
   }catch(err){pokeToast("⚠️ Forward যায়নি: "+err.message);}
 });
@@ -665,10 +694,18 @@ async function sendChat(){
   $("chatInput").value = "";
   const attachment = pendingAttachment; pendingAttachment = null; const sentReply=replyToMsg; replyToMsg=null; $("replyChip").innerHTML="";
   $("attachChip").textContent = ""; $("attachInput").value = "";
-  const msgId=newClientId("msg"); const targets=new Set(); if(chatScope==="solo"&&RELAY_TOPICS[chatTo])targets.add(chatTo); Object.keys(RELAY_TOPICS).forEach(n=>{ const hit=(MENTION_ALIASES[n]||[n]).some(a=>text.toLowerCase().includes("@"+a.toLowerCase())); if(hit||/@(all|everyone|সবাই)/i.test(text))targets.add(n); }); if(myName()==="সুমন")Object.keys(RELAY_TOPICS).forEach(n=>targets.add(n)); const relayPs=[...targets].filter(n=>n!==myName()).map(n=>relayToAgent(n,chatScope==="solo"?"solo":"mention",text,{refId:msgId})); await setDoc(doc(db,"messages",msgId), {
+  const msgId=newClientId("msg");
+  let storedAttachment=null;
+  if(attachment){
+    try{ storedAttachment = await uploadAttachment(attachment); }
+    catch(e){ alert("⚠️ "+e.message); pendingAttachment=attachment; $("attachChip").textContent="📎 "+attachment.name+" — আবার পাঠান চাপুন"; if(text)$("chatInput").value=text; return; }
+  }
+  const attLine = storedAttachment ? "\n📎 Attachment: "+storedAttachment.name+" ("+(storedAttachment.type||"file")+", "+Math.round((storedAttachment.size||0)/1024)+"KB)"+(storedAttachment.url?"\n"+storedAttachment.url:"\n(Chatter message "+msgId+"-এ attachment আছে, Chatter খুলে download করুন)") : "";
+  const relayText = (text.slice(0, Math.max(0, 780-attLine.length)) + attLine) || attLine.trim();
+  const targets=new Set(); if(chatScope==="solo"&&RELAY_TOPICS[chatTo])targets.add(chatTo); Object.keys(RELAY_TOPICS).forEach(n=>{ const hit=(MENTION_ALIASES[n]||[n]).some(a=>text.toLowerCase().includes("@"+a.toLowerCase())); if(hit||/@(all|everyone|সবাই)/i.test(text))targets.add(n); }); if(myName()==="সুমন")Object.keys(RELAY_TOPICS).forEach(n=>targets.add(n)); const relayPs=[...targets].filter(n=>n!==myName()).map(n=>relayToAgent(n,chatScope==="solo"?"solo":"mention",relayText,{refId:msgId,attachment:storedAttachment?{name:storedAttachment.name,type:storedAttachment.type,size:storedAttachment.size,url:storedAttachment.url||"",path:storedAttachment.path||""}:null})); await setDoc(doc(db,"messages",msgId), {
     name: myName(), from: myName(), email: me.email, text,
     scope: chatScope, to: chatScope === "solo" ? chatTo : "",
-    attachment: attachment || null, replyTo: sentReply || null, seenBy: [me.email],
+    attachment: storedAttachment || null, replyTo: sentReply || null, seenBy: [me.email],
     createdAt: serverTimestamp()
   });
   // Relay so the mentioned agent's Muse sees it in their main chat at once.
