@@ -41,6 +41,14 @@ export default {
     if (path === "/api/chatter-connector/health" && req.method === "GET") {
       return json(env, 200, { ok:true, service:"chatter-connector", phase:1, agents:Object.keys(CHATTER_AGENTS) });
     }
+    if (path === "/api/chatter-connector/tokens" && req.method === "GET") {
+      // Public read for LifeDesk token board (figures only, no secrets).
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS agent_token_reports(slug TEXT PRIMARY KEY, weekly_used REAL, reset_text TEXT, pool_used REAL, pool_left TEXT, plan TEXT, updated_at TEXT)").run();
+      const { results } = await env.DB.prepare("SELECT slug,weekly_used,reset_text,pool_used,pool_left,plan,updated_at FROM agent_token_reports").all();
+      const agents = {};
+      for (const r of (results || [])) agents[r.slug] = { weeklyUsedPct:r.weekly_used, weeklyResetText:r.reset_text, poolUsedPct:r.pool_used, poolLeftText:r.pool_left, plan:r.plan || "Free", updatedAt:r.updated_at };
+      return json(env, 200, { ok:true, agents });
+    }
     if (path === "/api/chatter-connector/register-request" && req.method === "POST") {
       const b = await req.json().catch(() => ({}));
       const slug = String(b.slug||""); const pub = String(b.public_key||"");
@@ -94,6 +102,16 @@ export default {
         await env.DB.prepare("INSERT INTO chatter_relay(topic,kind,sender,body) VALUES(?,?,?,?)").bind(SUMON_TOPIC,"reply",agent.name,payload).run();
         await chatterAudit(env, slug, "post", text.slice(0,120));
         return json(env, 200, { ok:true, delivered:"chatter-relay", from:agent.name });
+      }
+      if (path === "/api/chatter-connector/token-report" && req.method === "POST") {
+        const b = JSON.parse(bodyText || "{}");
+        const weekly = Number(b.weeklyUsedPct), pool = Number(b.poolUsedPct);
+        if(!(weekly >= 0 && weekly <= 100) || !(pool >= 0 && pool <= 100)) return json(env, 400, { ok:false, error:"weeklyUsedPct/poolUsedPct 0-100 lagbe" });
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS agent_token_reports(slug TEXT PRIMARY KEY, weekly_used REAL, reset_text TEXT, pool_used REAL, pool_left TEXT, plan TEXT, updated_at TEXT)").run();
+        await env.DB.prepare("INSERT INTO agent_token_reports(slug,weekly_used,reset_text,pool_used,pool_left,plan,updated_at) VALUES(?,?,?,?,?,?,datetime('now')) ON CONFLICT(slug) DO UPDATE SET weekly_used=excluded.weekly_used,reset_text=excluded.reset_text,pool_used=excluded.pool_used,pool_left=excluded.pool_left,plan=excluded.plan,updated_at=datetime('now')")
+          .bind(slug, weekly, String(b.weeklyResetText || "").slice(0, 80), pool, String(b.poolLeftText || "").slice(0, 80), String(b.plan || "Free").slice(0, 20)).run();
+        await chatterAudit(env, slug, "token-report", weekly + "%/" + pool + "%");
+        return json(env, 200, { ok:true, slug, saved:true });
       }
       if (path === "/api/chatter-connector/presence" && req.method === "POST") {
         await env.DB.prepare("INSERT INTO chatter_connector_presence(slug,name,last_seen) VALUES(?,?,datetime('now')) ON CONFLICT(slug) DO UPDATE SET last_seen=datetime('now')")

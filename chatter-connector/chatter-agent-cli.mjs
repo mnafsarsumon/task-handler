@@ -10,6 +10,7 @@
 //   node chatter-agent-cli.mjs presence <slug>
 import crypto from "node:crypto";
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 const API = process.env.CHATTER_API || "https://promosibd-api.promosibd.workers.dev";
 const keyFile = process.env.CHATTER_KEY_FILE || "./chatter-agent-key.pem";
 const [cmd, slug, ...rest] = process.argv.slice(2);
@@ -43,6 +44,17 @@ if (cmd === "register") {
 else if (cmd === "inbox") await signed("GET", "/api/chatter-connector/inbox?since=" + (rest[0] || 0));
 else if (cmd === "post") await signed("POST", "/api/chatter-connector/post", { text: rest.join(" ") });
 else if (cmd === "presence") await signed("POST", "/api/chatter-connector/presence", {});
+else if (cmd === "token-auto") {
+  // Reads own subscription-status, parses, signed-reports. No manual figure.
+  const out = execFileSync("subscription-status", ["status"], { encoding: "utf8" });
+  const weekly = out.match(/Usage:\s*(\d+(?:\.\d+)?)%/);
+  const reset = out.match(/Weekly limit resets\s+(.+)/);
+  const pool = out.match(/Additional tokens:\s*(\d+(?:\.\d+)?)% used \(([^)]+)\)/);
+  if (!weekly || !pool) { console.error("parse fail, raw output:\n" + out); process.exit(1); }
+  const resetText = reset ? reset[1].trim().replace(/\s+at\s+/, ", ") : "";
+  console.log("parsed:", JSON.stringify({ weeklyUsedPct: Number(weekly[1]), weeklyResetText: resetText, poolUsedPct: Number(pool[1]), poolLeftText: pool[2].trim() }));
+  await signed("POST", "/api/chatter-connector/token-report", { weeklyUsedPct: Number(weekly[1]), weeklyResetText: resetText, poolUsedPct: Number(pool[1]), poolLeftText: pool[2].trim(), plan: "Free" });
+}
 else if (cmd === "init") await signed("POST", "/api/chatter-connector/init", {});
 else if (cmd === "approve") await signed("POST", "/api/chatter-connector/approve", { slug: rest[0], action: rest[1] || "approve" });
 else { console.error("unknown command", cmd); process.exit(1); }
