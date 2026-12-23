@@ -90,6 +90,14 @@ export default {
         const since = Number(url.searchParams.get("since") || 0);
         const { results } = await env.DB.prepare("SELECT id,kind,sender,body,created_at FROM chatter_relay WHERE topic=? AND id>? ORDER BY id ASC LIMIT 50")
           .bind(agent.topic, since).all();
+        // API inbox read = seen: Sumon topic-e seen relay, UI star rongin kore.
+        for (const r of (results || [])) {
+          let b = {}; try { b = JSON.parse(r.body || "{}"); } catch (e) {}
+          if (b.refId && r.kind !== "seen") {
+            const seenPayload = JSON.stringify({ kind:"seen", to:"সুমন", from:agent.name, fromEmail:agent.email, text:"👁 " + agent.name + " seen", refId:b.refId, refKind:r.kind, seenBy:agent.name, seenByEmail:agent.email, seenAt:new Date().toISOString(), at:new Date().toISOString(), via:"chatter-connector" });
+            await env.DB.prepare("INSERT INTO chatter_relay(topic,kind,sender,body) VALUES(?,?,?,?)").bind(SUMON_TOPIC, "seen", agent.name, seenPayload).run().catch(()=>{});
+          }
+        }
         return json(env, 200, { ok:true, messages:(results||[]).map(r=>{ let b={}; try{b=JSON.parse(r.body||"{}")}catch(e){} return {id:r.id,kind:r.kind,from:r.sender,text:b.text||"",at:r.created_at}; }) });
       }
       if (path === "/api/chatter-connector/post" && req.method === "POST") {
