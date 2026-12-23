@@ -397,6 +397,7 @@ let ticketSeq = 118, ticketMap = {}; function watchTickets(){
     }).join("");
     document.querySelectorAll("[data-checkopen]").forEach(b=>b.onclick=()=>{checkTicketId=b.dataset.checkopen; renderCheckPanel(ticketMap[checkTicketId]||{}); const p=$("checkPanel"); p.open=true; p.scrollIntoView({behavior:"smooth",block:"center"});}); document.querySelectorAll("[data-reassign]").forEach(sel=>sel.onchange=async()=>{try{await updateDoc(doc(db,"tickets",sel.dataset.reassign),{assignee:sel.value});}catch(e){alert(e.message);}}); document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=async()=>{const t=ticketMap[b.dataset.edit]||{}; const title=prompt("Ticket title",t.title||""); if(title===null)return; const guide=prompt("Guideline / বিবরণ",t.guideline||t.guide||""); if(guide===null)return; try{await updateDoc(doc(db,"tickets",b.dataset.edit),{title:title.trim()||t.title,guideline:guide});}catch(e){alert(e.message);}}); if(checkTicketId && ticketMap[checkTicketId]) renderCheckPanel(ticketMap[checkTicketId]); document.querySelectorAll("[data-act]").forEach(el => {
       el.onchange = async () => {
+       try{
         const ref = doc(db,"tickets",el.dataset.id);
 if(el.dataset.act==="status"){
           if(el.value==="Published"){
@@ -413,6 +414,7 @@ if(el.dataset.act==="status"){
         }
         if(el.dataset.act==="progress") await updateDoc(ref,{progress:Math.min(100,Math.max(0,Number(el.value)||0)),updatedAt:serverTimestamp()});
         if(el.dataset.act==="submit" && el.value.trim()) await updateDoc(ref,{submitLink:el.value.trim(),status:"Wait for Review",updatedAt:serverTimestamp()});
+       }catch(e){ alert("⚠️ Save হয়নি: "+e.message+"\nLogin email: "+(me?me.email:"?")+" — এই email board allowlist-এ না থাকলে save হবে না। Sumon/Nil-ke জানাও।"); renderTickets(); }
       };
       if(el.dataset.act==="poke") el.onclick = async () => {
         await addDoc(collection(db,"pokes"),{ticketId:el.dataset.id,to:el.dataset.to,
