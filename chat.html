@@ -735,6 +735,89 @@ async function sendChat(){
   if(relayPs.length) pokeToast(relayResults.every(Boolean)?"📨 relay পৌঁছেছে ✓ (sound muted)":"⚠️ message গেছে, কোনো relay পৌঁছায়নি");
 }
 $("sendBtn").onclick = sendChat;
+
+// ---- Refresh + Scroll + Search-in-chat (23 Dec 2026, Sumon order) ----
+(function(){
+  const box = $("chatBox");
+  const bar = document.createElement("div");
+  bar.id = "chatFloatBar";
+  bar.style.cssText = "position:fixed;right:10px;bottom:170px;z-index:9998;display:flex;flex-direction:column;gap:8px;align-items:center";
+  const mkBtn = (id, label, title, bg) => {
+    const b = document.createElement("button");
+    b.id = id; b.textContent = label; b.title = title; b.setAttribute("aria-label", title);
+    b.style.cssText = "width:44px;height:44px;border-radius:50%;border:0;background:" + bg + ";color:#fff;font-size:19px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer;opacity:.94;touch-action:manipulation";
+    return b;
+  };
+  const drag = document.createElement("div");
+  drag.textContent = "⋮⋮"; drag.title = "টেনে সরান";
+  drag.style.cssText = "width:44px;height:20px;border-radius:999px;background:#334155;color:#fff;font-size:13px;line-height:20px;text-align:center;cursor:grab;touch-action:none;opacity:.85;user-select:none";
+  const searchBtn = mkBtn("chatSearchBtn", "🔍", "Chat-e search", "#7c3aed");
+  const refreshBtn = mkBtn("chatRefreshBtn", "↻", "Refresh (long press = hard refresh)", "#0284c7");
+  const topBtn = mkBtn("chatTopBtn", "⬆", "Shurute jan", "#0f766e");
+  const bottomBtn = mkBtn("chatBottomBtn", "⬇", "Sheshe / notun message-e jan", "#ea580c");
+  bar.append(drag, searchBtn, refreshBtn, topBtn, bottomBtn);
+  document.body.appendChild(bar);
+  const syncBarVis = () => { const app = $("appBox"); bar.style.display = (app && !app.classList.contains("hidden")) ? "flex" : "none"; };
+  syncBarVis(); setInterval(syncBarVis, 1000);
+  try {
+    const pos = JSON.parse(localStorage.getItem("chatterFloatBarPos") || "null");
+    if (pos) { bar.style.left = Math.min(Math.max(4, pos.x), innerWidth - 54) + "px"; bar.style.top = Math.min(Math.max(4, pos.y), innerHeight - 260) + "px"; bar.style.right = "auto"; bar.style.bottom = "auto"; }
+  } catch(e) {}
+  let sx, sy, ox, oy;
+  drag.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; const r = bar.getBoundingClientRect(); ox = r.left; oy = r.top; drag.setPointerCapture(e.pointerId); });
+  drag.addEventListener("pointermove", e => { if (sx === undefined) return; bar.style.left = Math.min(Math.max(4, ox + e.clientX - sx), innerWidth - 54) + "px"; bar.style.top = Math.min(Math.max(4, oy + e.clientY - sy), innerHeight - 260) + "px"; bar.style.right = "auto"; bar.style.bottom = "auto"; });
+  drag.addEventListener("pointerup", () => { sx = undefined; try { const r = bar.getBoundingClientRect(); localStorage.setItem("chatterFloatBarPos", JSON.stringify({x: r.left, y: r.top})); } catch(e) {} });
+
+  // Refresh: tap = soft (relay poll + re-render, login/draft/scroll thakbe), long press = hard (cache-bust reload)
+  let pressTimer = null, longPressed = false;
+  refreshBtn.addEventListener("pointerdown", () => { longPressed = false; pressTimer = setTimeout(() => { longPressed = true; refreshBtn.textContent = "⏳"; location.href = location.pathname + "?v=" + Date.now(); }, 750); });
+  ["pointerup","pointerleave","pointercancel"].forEach(ev => refreshBtn.addEventListener(ev, () => clearTimeout(pressTimer)));
+  refreshBtn.onclick = async () => {
+    if (longPressed) return;
+    refreshBtn.textContent = "⏳"; refreshBtn.disabled = true;
+    try { await pollRelayReplies(); } catch(e) {}
+    lastRenderSig = ""; renderChat();
+    refreshBtn.textContent = "✅";
+    setTimeout(() => { refreshBtn.textContent = "↻"; refreshBtn.disabled = false; }, 900);
+  };
+
+  // Scroll buttons
+  topBtn.onclick = () => box.scrollTo({top: 0, behavior: "smooth"});
+  bottomBtn.onclick = () => box.scrollTo({top: box.scrollHeight, behavior: "smooth"});
+
+  // Search in chat (current view-er message-gulor modhye)
+  const sbar = document.createElement("div");
+  sbar.id = "chatSearchBar";
+  sbar.style.cssText = "position:fixed;top:8px;left:8px;right:8px;max-width:640px;margin:0 auto;z-index:9999;display:none;gap:6px;align-items:center;background:#fff;border:2px solid #7c3aed;border-radius:14px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.3)";
+  sbar.innerHTML = '<input id="chatSearchInput" placeholder="🔍 Chat-e khujun…" style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-size:16px;color:#000">' +
+    '<span id="chatSearchCount" style="font-size:13px;font-weight:700;color:#7c3aed;white-space:nowrap">0/0</span>' +
+    '<button id="chatSearchPrev" style="border:0;border-radius:10px;background:#ede9fe;padding:10px 12px;font-size:16px;cursor:pointer">⬆</button>' +
+    '<button id="chatSearchNext" style="border:0;border-radius:10px;background:#ede9fe;padding:10px 12px;font-size:16px;cursor:pointer">⬇</button>' +
+    '<button id="chatSearchClose" style="border:0;border-radius:10px;background:#fee2e2;padding:10px 12px;font-size:16px;cursor:pointer">✕</button>';
+  document.body.appendChild(sbar);
+  const sInput = sbar.querySelector("#chatSearchInput");
+  const sCount = sbar.querySelector("#chatSearchCount");
+  let matches = [], cur = -1;
+  const clearMarks = () => { box.querySelectorAll(".msg").forEach(m => { m.style.outline = ""; m.style.outlineOffset = ""; }); };
+  const runSearch = (jump) => {
+    clearMarks();
+    const q = sInput.value.trim().toLowerCase();
+    matches = q ? [...box.querySelectorAll(".msg")].filter(m => m.textContent.toLowerCase().includes(q)) : [];
+    matches.forEach(m => { m.style.outline = "2px solid #f59e0b"; m.style.outlineOffset = "2px"; });
+    if (!matches.length) { cur = -1; sCount.textContent = q ? "পাওয়া যায়নি" : "0/0"; return; }
+    if (jump) cur = (cur + 1) % matches.length; else if (cur < 0 || cur >= matches.length) cur = matches.length - 1;
+    matches[cur].style.outline = "3px solid #dc2626";
+    matches[cur].scrollIntoView({block: "center", behavior: "smooth"});
+    sCount.textContent = (cur + 1) + "/" + matches.length;
+  };
+  searchBtn.onclick = () => { sbar.style.display = "flex"; sInput.focus(); sInput.select(); if (sInput.value.trim()) runSearch(false); };
+  sInput.addEventListener("input", () => { cur = -1; runSearch(false); });
+  sInput.addEventListener("keydown", e => { if (e.key === "Enter") runSearch(true); if (e.key === "Escape") sbar.querySelector("#chatSearchClose").click(); });
+  sbar.querySelector("#chatSearchNext").onclick = () => runSearch(true);
+  sbar.querySelector("#chatSearchPrev").onclick = () => { if (matches.length) { cur = (cur - 1 + matches.length) % matches.length; matches.forEach(m => m.style.outline = "2px solid #f59e0b"); matches[cur].style.outline = "3px solid #dc2626"; matches[cur].scrollIntoView({block: "center", behavior: "smooth"}); sCount.textContent = (cur + 1) + "/" + matches.length; } };
+  sbar.querySelector("#chatSearchClose").onclick = () => { sbar.style.display = "none"; clearMarks(); matches = []; cur = -1; sCount.textContent = "0/0"; };
+})();
+
 $("chatInput").addEventListener("keydown", e => { if(e.key==="Enter") sendChat(); });
 </script>
 <div id="adminOverlay" class="hidden"><div id="adminSheet"><h3>👑 Admin — Member ব্যবস্থা</h3><div style="color:#64748b;font-size:.9rem;margin-bottom:12px">Admin badge, pin/delete আর member যোগ — সব এখান থেকে।</div><div id="memberList"></div><form id="addMemberForm"><b>➕ Add Member</b><input id="newMemberName" placeholder="নাম" required maxlength="60"><input id="newMemberEmail" placeholder="Gmail" type="email" required maxlength="120"><button class="btn" type="submit">Member যোগ করুন</button></form><button id="adminClose" style="width:100%;margin-top:12px;padding:12px;border-radius:14px;border:1.5px solid #bae6fd;background:#f0f9ff;font:inherit;font-weight:800;cursor:pointer;color:#0369a1">বন্ধ করুন</button></div></div>
