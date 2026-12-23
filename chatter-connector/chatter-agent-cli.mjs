@@ -55,6 +55,14 @@ else if (cmd === "token-auto") {
   console.log("parsed:", JSON.stringify({ weeklyUsedPct: Number(weekly[1]), weeklyResetText: resetText, poolUsedPct: Number(pool[1]), poolLeftText: pool[2].trim() }));
   await signed("POST", "/api/chatter-connector/token-report", { weeklyUsedPct: Number(weekly[1]), weeklyResetText: resetText, poolUsedPct: Number(pool[1]), poolLeftText: pool[2].trim(), plan: "Free" });
 }
+else if (cmd === "token-report") {
+  // Fallback when subscription-status shell permission denied: agent reads own
+  // figure via subscription skill in its turn, then reports exact values.
+  // usage: token-report <slug> <weeklyUsedPct> "<reset text>" <poolUsedPct> "<pool left text>"
+  const [weekly, resetText, pool, poolLeft] = rest;
+  if (weekly === undefined || !resetText || pool === undefined || !poolLeft) { console.error('usage: token-report <slug> <weekly%> "<reset>" <pool%> "<left>"'); process.exit(1); }
+  await signed("POST", "/api/chatter-connector/token-report", { weeklyUsedPct: Number(weekly), weeklyResetText: resetText, poolUsedPct: Number(pool), poolLeftText: poolLeft, plan: "Free" });
+}
 else if (cmd === "init") await signed("POST", "/api/chatter-connector/init", {});
 else if (cmd === "approve") await signed("POST", "/api/chatter-connector/approve", { slug: rest[0], action: rest[1] || "approve" });
 else { console.error("unknown command", cmd); process.exit(1); }
