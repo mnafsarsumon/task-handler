@@ -445,8 +445,9 @@ function inView(m, mine, scope, to){
 function starsHtml(m){
   const seenBy = Array.isArray(m.seenBy) ? m.seenBy.map(e=>String(e).trim().toLowerCase()) : [];
   const seenNames = new Set(seenBy.map(e=>canon("",e)));
+  const senderName = canon(m.from || m.name, m.email); // sender nijer message dekhechei — star rongin
   return " " + STARS.map(([name, short, email]) => {
-    const seen = seenBy.includes(email) || seenNames.has(name);
+    const seen = seenBy.includes(email) || seenNames.has(name) || name === senderName;
     return `<span class="star ${seen ? "st-"+short : "dim"}" title="${name} ${seen ? "seen ✓" : "not seen yet"}">★${short}</span>`;
   }).join(" ");
 }
